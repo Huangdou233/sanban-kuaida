@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#120f2e">
+  <title>三班快打 · CLASS 3 CLASH</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff8a3d'/%3E%3Ctext x='32' y='46' font-size='42' font-family='Arial Black' font-weight='900' text-anchor='middle' fill='%23171229'%3E3%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app" data-screen="title" class="touch-disabled">
+
+    <!-- 全局快捷按钮（标题 / 选人显示） -->
+    <div class="quick-bar" id="quick-bar">
+      <button class="icon-btn" id="sound-btn" type="button" title="音效开关" aria-label="音效开关">
+        <span class="ico-sound">♪</span>
+      </button>
+      <button class="icon-btn" id="fullscreen-btn" type="button" title="全屏" aria-label="切换全屏">⛶</button>
+    </div>
+
+    <!-- ============================== 标题 ============================== -->
+    <section id="screen-title" class="screen active">
+      <div class="title-bg">
+        <div class="sun-disc"></div>
+        <div class="title-horizon"></div>
+        <div class="title-stripes"></div>
+        <div class="title-halftone"></div>
+      </div>
+
+      <div class="title-left">
+        <div class="title-kicker">
+          <span>CLASS 3 CLASH</span><i></i><span>ROOFTOP FIGHTING</span>
+        </div>
+        <h1 class="logo" aria-label="三班快打">
+          <span class="logo-row">
+            <span class="logo-cn">三班</span>
+            <span class="logo-sticker">3</span>
+          </span>
+          <span class="logo-row logo-row-two">
+            <span class="logo-cn logo-cn-two">快打</span>
+            <span class="logo-bang">!!</span>
+          </span>
+        </h1>
+        <p class="title-tagline">放学别走 · 天台见</p>
+        <p class="title-desc">
+          五名三班同学，一块放学后的天台，一场说打就打的 2D 横版对决。
+          轻击接重击再接必杀，三局两胜，看看谁才是三班最强。
+        </p>
+
+        <div class="title-actions">
+          <button class="menu-btn menu-btn-primary" id="btn-pvp" type="button">
+            <span class="menu-ico">⚔</span>
+            <span class="menu-text"><b>双人对战</b><small>同一设备 · 键盘或双人触屏</small></span>
+            <em>›</em>
+          </button>
+          <button class="menu-btn menu-btn-alt" id="btn-cpu" type="button">
+            <span class="menu-ico">VS</span>
+            <span class="menu-text"><b>人机对战</b><small>三档难度 · 一个人也能打</small></span>
+            <em>›</em>
+          </button>
+          <button class="menu-btn menu-btn-ghost" id="btn-help" type="button">
+            <span class="menu-ico">?</span>
+            <span class="menu-text"><b>操作说明</b><small>按键、触屏与连招表</small></span>
+            <em>›</em>
+          </button>
+        </div>
+
+        <div class="title-foot">
+          <span>本地同屏</span>
+          <span>键盘 / 触屏</span>
+          <span>打开即玩</span>
+        </div>
+        <button class="text-toggle" id="title-touch-btn" type="button">触屏按键：关</button>
+      </div>
+
+      <div class="title-cast" aria-hidden="true">
+        <div class="cast-glow"></div>
+        <div class="cast-card cast-su"><canvas id="cast-su" width="190" height="320"></canvas><span>苏岚</span></div>
+        <div class="cast-card cast-shi"><canvas id="cast-shi" width="190" height="320"></canvas><span>石磊</span></div>
+        <div class="cast-card cast-winfei"><canvas id="cast-winfei" width="190" height="320"></canvas><span>win飞</span></div>
+        <div class="cast-card cast-xia"><canvas id="cast-xia" width="190" height="320"></canvas><span>夏星</span></div>
+        <div class="cast-card cast-lin"><canvas id="cast-lin" width="190" height="320"></canvas><span>林焰</span></div>
+        <div class="cast-caption"><b>5</b><span>名三班同学<br>等你开打</span></div>
+      </div>
+
+      <div class="title-character" aria-hidden="true">3</div>
+    </section>
+
+    <!-- ============================== 选人 ============================== -->
+    <section id="screen-select" class="screen">
+      <header class="select-head">
+        <button class="back-btn" id="select-back" type="button">← 返回标题</button>
+        <div class="select-title">
+          <span class="select-kicker">CHOOSE YOUR FIGHTER</span>
+          <h2>选择出战选手</h2>
+        </div>
+        <div class="mode-chip" id="select-mode-label">双人对战</div>
+      </header>
+
+      <main class="select-main">
+        <aside class="fighter-panel panel-p1" id="panel-p1">
+          <div class="panel-top">
+            <span class="panel-tag">PLAYER 1</span>
+            <span class="panel-turn" id="turn-p1">选择中</span>
+          </div>
+          <div class="portrait-frame">
+            <canvas id="preview-p1" width="250" height="230"></canvas>
+            <div class="portrait-glow"></div>
+          </div>
+          <div class="panel-name-row">
+            <h3 id="name-p1">林焰</h3>
+            <span id="role-p1">近战爆发</span>
+          </div>
+          <div class="panel-sub" id="title-p1">三班 · 体委</div>
+          <p class="panel-quote" id="quote-p1">“热身结束，开打！”</p>
+          <div class="panel-stats" id="stats-p1"></div>
+          <div class="panel-special"><span>必杀</span><b id="special-p1">炎拳</b><em>40 气</em></div>
+          <button class="lock-btn" id="lock-p1" type="button">锁定 1P</button>
+        </aside>
+
+        <section class="select-center">
+          <div class="cards-grid" id="cards-grid" aria-label="角色卡片"></div>
+
+          <div class="select-info">
+            <div class="info-head">
+              <div>
+                <span class="info-kicker">MATCH INFO</span>
+                <h3 id="mode-title">双人对战</h3>
+              </div>
+              <div class="info-mode-badge" id="mode-desc">本地同屏 · 三局两胜</div>
+            </div>
+
+            <div class="difficulty-box hidden" id="difficulty-box">
+              <span class="difficulty-label">电脑难度</span>
+              <div class="difficulty-chips" id="difficulty-chips">
+                <button class="diff-chip" data-difficulty="easy" type="button">简单<small>练手</small></button>
+                <button class="diff-chip" data-difficulty="normal" type="button">普通<small>会连招</small></button>
+                <button class="diff-chip" data-difficulty="hard" type="button">困难<small>抓破绽</small></button>
+              </div>
+            </div>
+
+            <div class="combo-card">
+              <div class="combo-title">推荐连招</div>
+              <div class="combo-flow">
+                <span class="combo-step">轻击</span><i>›</i>
+                <span class="combo-step">重击</span><i>›</i>
+                <span class="combo-step combo-step-hot">必杀</span>
+              </div>
+              <p>轻击命中后，在收招前按下重击；重击命中后按必杀，可以直接打满一套。被防御时也可以这样压制。</p>
+            </div>
+
+            <div class="select-start-row">
+              <button class="start-btn" id="start-btn" type="button" disabled>开始对战</button>
+              <span class="select-status" id="select-status">1P 选择角色</span>
+            </div>
+          </div>
+        </section>
+
+        <aside class="fighter-panel panel-p2" id="panel-p2">
+          <div class="panel-top">
+            <span class="panel-tag">PLAYER 2</span>
+            <span class="panel-turn" id="turn-p2">等待中</span>
+          </div>
+          <div class="portrait-frame">
+            <canvas id="preview-p2" width="250" height="230"></canvas>
+            <div class="portrait-glow"></div>
+          </div>
+          <div class="panel-name-row">
+            <h3 id="name-p2">苏岚</h3>
+            <span id="role-p2">远程控场</span>
+          </div>
+          <div class="panel-sub" id="title-p2">三班 · 学霸</div>
+          <p class="panel-quote" id="quote-p2">“这题，超纲了。”</p>
+          <div class="panel-stats" id="stats-p2"></div>
+          <div class="panel-special"><span>必杀</span><b id="special-p2">雷矢</b><em>40 气</em></div>
+          <button class="lock-btn" id="lock-p2" type="button">等待 1P</button>
+        </aside>
+      </main>
+
+      <footer class="select-hints">
+        <span class="hint-keyboard">键盘：1P <kbd>A</kbd><kbd>D</kbd> 选择 <kbd>F</kbd> 锁定 · 2P <kbd>←</kbd><kbd>→</kbd> 选择 <kbd>J</kbd> 锁定 · <kbd>Esc</kbd> 返回</span>
+        <span class="hint-touch">触屏：点击卡片选择 · 点击“锁定”确认 · 锁定后自动开打</span>
+      </footer>
+    </section>
+
+    <!-- ============================== 战斗 ============================== -->
+    <section id="screen-battle" class="screen">
+      <canvas id="game-canvas" width="1280" height="720"></canvas>
+
+      <div class="hud" id="hud">
+        <div class="hud-top">
+          <div class="hud-side hud-p1" id="hud-p1">
+            <div class="hud-avatar"><canvas id="hud-face-p1" width="90" height="90"></canvas></div>
+            <div class="hud-info">
+              <div class="hud-namerow">
+                <span class="hud-tag" id="hud-tag-p1">1P</span>
+                <span class="hud-name" id="hud-name-p1">林焰</span>
+                <span class="hud-role" id="hud-role-p1">近战爆发</span>
+                <span class="hud-pips" id="hud-pips-p1"><i class="pip"></i><i class="pip"></i></span>
+              </div>
+              <div class="hud-health">
+                <div class="health-lag" id="hud-lag-p1"></div>
+                <div class="health-fill" id="hud-hp-p1"></div>
+                <div class="health-gloss"></div>
+              </div>
+              <div class="hud-energy">
+                <span class="energy-label">气</span>
+                <div class="energy-track">
+                  <div class="energy-fill" id="hud-energy-p1"></div>
+                  <div class="energy-mark"></div>
+                </div>
+                <span class="energy-special" id="hud-special-p1">炎拳 · 40气</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-center">
+            <div class="hud-round" id="hud-round">ROUND 1</div>
+            <div class="hud-timer" id="hud-timer">60</div>
+            <div class="hud-rule">三局两胜</div>
+          </div>
+
+          <div class="hud-side hud-p2" id="hud-p2">
+            <div class="hud-avatar"><canvas id="hud-face-p2" width="90" height="90"></canvas></div>
+            <div class="hud-info">
+              <div class="hud-namerow">
+                <span class="hud-tag" id="hud-tag-p2">2P</span>
+                <span class="hud-name" id="hud-name-p2">苏岚</span>
+                <span class="hud-role" id="hud-role-p2">远程控场</span>
+                <span class="hud-pips" id="hud-pips-p2"><i class="pip"></i><i class="pip"></i></span>
+              </div>
+              <div class="hud-health">
+                <div class="health-lag" id="hud-lag-p2"></div>
+                <div class="health-fill" id="hud-hp-p2"></div>
+                <div class="health-gloss"></div>
+              </div>
+              <div class="hud-energy">
+                <span class="energy-label">气</span>
+                <div class="energy-track">
+                  <div class="energy-fill" id="hud-energy-p2"></div>
+                  <div class="energy-mark"></div>
+                </div>
+                <span class="energy-special" id="hud-special-p2">雷矢 · 40气</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="banner" id="banner" aria-live="polite">
+        <div class="banner-main" id="banner-main"></div>
+        <div class="banner-sub" id="banner-sub"></div>
+      </div>
+
+      <div class="combo-display combo-p1" id="combo-p1">
+        <span class="combo-num">2</span><span class="combo-label">HIT</span>
+      </div>
+      <div class="combo-display combo-p2" id="combo-p2">
+        <span class="combo-num">2</span><span class="combo-label">HIT</span>
+      </div>
+
+      <div class="battle-help" id="battle-help">
+        <span id="help-p1">1P：A/D 移动 · W 跳 · S 防御 · F 轻击 · G 重击 · H 必杀 · T 冲刺</span>
+        <i></i>
+        <span id="help-p2">2P：←/→ 移动 · ↑ 跳 · ↓ 防御 · J 轻击 · K 重击 · L 必杀 · I 冲刺</span>
+      </div>
+
+      <div class="battle-tools" id="battle-tools">
+        <button class="tool-btn" id="pause-btn" type="button" title="暂停（Esc / P）" aria-label="暂停">Ⅱ 暂停</button>
+        <button class="tool-btn tool-icon" id="battle-sound-btn" type="button" title="音效开关" aria-label="音效开关"><span class="ico-sound">♪</span></button>
+        <button class="tool-btn tool-icon" id="battle-fullscreen-btn" type="button" title="全屏" aria-label="切换全屏">⛶</button>
+        <button class="tool-btn tool-touch" id="touch-btn" type="button" title="切换触屏按钮">触屏</button>
+      </div>
+
+      <!-- 触屏控制器：单人模式占满整行；双人模式左右各一套 -->
+      <div class="touch-controls" id="touch-controls" aria-label="触屏控制器">
+        <div class="touch-set touch-set-p1">
+          <div class="dpad" data-player="0">
+            <button class="tbtn dpad-btn dpad-up" type="button" data-player="0" data-control="jump" aria-label="跳跃">
+              <span class="dpad-arrow">▲</span><span class="dpad-sub">跳</span>
+            </button>
+            <button class="tbtn dpad-btn dpad-left" type="button" data-player="0" data-control="left" aria-label="向左移动">◀</button>
+            <div class="dpad-hub"><span>3</span></div>
+            <button class="tbtn dpad-btn dpad-right" type="button" data-player="0" data-control="right" aria-label="向右移动">▶</button>
+            <button class="tbtn dpad-btn dpad-down" type="button" data-player="0" data-control="guard" aria-label="防御">
+              <span class="dpad-arrow">▼</span><span class="dpad-sub">防</span>
+            </button>
+          </div>
+          <div class="touch-actions">
+            <button class="tbtn act-btn act-near fx-btn" type="button" data-player="0" data-control="near" aria-label="near skill 近战技"><span class="act-label">近战</span></button>
+            <button class="tbtn act-btn act-far fx-btn" type="button" data-player="0" data-control="far" aria-label="far skill 远程技"><span class="act-label">远程</span></button>
+            <button class="tbtn act-btn act-guardfx fx-btn" type="button" data-player="0" data-control="guardSkill" aria-label="guard skill 防御技"><span class="act-label">防御</span></button>
+            <button class="tbtn act-btn act-skill" type="button" data-player="0" data-control="skill"><span class="act-label">必杀</span></button>
+            <button class="tbtn act-btn act-dash" type="button" data-player="0" data-control="dash"><span class="act-label">冲刺</span></button>
+            <button class="tbtn act-btn act-light" type="button" data-player="0" data-control="light"><span class="act-label">轻击</span></button>
+            <button class="tbtn act-btn act-heavy" type="button" data-player="0" data-control="heavy"><span class="act-label">重击</span></button>
+          </div>
+        </div>
+
+        <div class="touch-set touch-set-p2">
+          <div class="touch-actions">
+            <button class="tbtn act-btn act-near fx-btn" type="button" data-player="1" data-control="near" aria-label="near skill 近战技"><span class="act-label">近战</span></button>
+            <button class="tbtn act-btn act-far fx-btn" type="button" data-player="1" data-control="far" aria-label="far skill 远程技"><span class="act-label">远程</span></button>
+            <button class="tbtn act-btn act-guardfx fx-btn" type="button" data-player="1" data-control="guardSkill" aria-label="guard skill 防御技"><span class="act-label">防御</span></button>
+            <button class="tbtn act-btn act-skill" type="button" data-player="1" data-control="skill"><span class="act-label">必杀</span></button>
+            <button class="tbtn act-btn act-dash" type="button" data-player="1" data-control="dash"><span class="act-label">冲刺</span></button>
+            <button class="tbtn act-btn act-light" type="button" data-player="1" data-control="light"><span class="act-label">轻击</span></button>
+            <button class="tbtn act-btn act-heavy" type="button" data-player="1" data-control="heavy"><span class="act-label">重击</span></button>
+          </div>
+          <div class="dpad" data-player="1">
+            <button class="tbtn dpad-btn dpad-up" type="button" data-player="1" data-control="jump" aria-label="跳跃">
+              <span class="dpad-arrow">▲</span><span class="dpad-sub">跳</span>
+            </button>
+            <button class="tbtn dpad-btn dpad-left" type="button" data-player="1" data-control="left" aria-label="向左移动">◀</button>
+            <div class="dpad-hub"><span>3</span></div>
+            <button class="tbtn dpad-btn dpad-right" type="button" data-player="1" data-control="right" aria-label="向右移动">▶</button>
+            <button class="tbtn dpad-btn dpad-down" type="button" data-player="1" data-control="guard" aria-label="防御">
+              <span class="dpad-arrow">▼</span><span class="dpad-sub">防</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="ult-overlay" id="ult-overlay" aria-hidden="true">
+        <div class="ult-staff" aria-hidden="true"></div>
+        <div class="ult-lyrics" id="ult-lyrics"></div>
+      </div>
+
+      <div class="overlay hidden" id="pause-overlay">
+        <div class="overlay-card pause-card">
+          <div class="overlay-kicker">PAUSED</div>
+          <h2>暂停一下</h2>
+          <p class="overlay-sub">喝口水，回来继续。</p>
+          <div class="pause-keys">
+            <div><b>1P</b><span><kbd>A</kbd><kbd>D</kbd> 移动 · <kbd>W</kbd> 跳 · <kbd>S</kbd> 防御</span></div>
+            <div><b></b><span><kbd>F</kbd> 轻击 · <kbd>G</kbd> 重击 · <kbd>H</kbd> 必杀/主唱 · <kbd>T</kbd> 冲刺</span></div>
+            <div><b>2P</b><span><kbd>←</kbd><kbd>→</kbd> 移动 · <kbd>↑</kbd> 跳 · <kbd>↓</kbd> 防御</span></div>
+            <div><b></b><span><kbd>J</kbd> 轻击 · <kbd>K</kbd> 重击 · <kbd>L</kbd> 必杀/主唱 · <kbd>I</kbd> 冲刺</span></div>
+            <div class="pause-winfei-note"><b>win飞</b><span>1P <kbd>R</kbd> 近战 <kbd>E</kbd> 远程 <kbd>Q</kbd> 防御技 · 2P <kbd>U</kbd> 近战 <kbd>O</kbd> 远程 <kbd>P</kbd> 防御技</span></div>
+            <div class="pause-touch-note"><b>触屏</b><span>左下方向与跳跃/防御，右下攻击与技能；win飞会多出 近战/远程/防御</span></div>
+          </div>
+          <div class="overlay-actions">
+            <button class="btn btn-primary" id="resume-btn" type="button">继续战斗</button>
+            <button class="btn" id="restart-btn" type="button">重新开始</button>
+            <button class="btn" id="pause-select-btn" type="button">更换角色</button>
+            <button class="btn" id="pause-title-btn" type="button">返回标题</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="result-overlay">
+        <div class="overlay-card result-card">
+          <div class="overlay-kicker" id="result-kicker">MATCH OVER</div>
+          <div class="result-portrait-frame">
+            <canvas id="result-portrait" width="180" height="180"></canvas>
+          </div>
+          <h2 id="result-title">林焰 获胜！</h2>
+          <p class="overlay-sub" id="result-sub">三局两胜</p>
+          <div class="result-score" id="result-score"></div>
+          <div class="overlay-actions result-actions">
+            <button class="btn btn-primary" id="rematch-btn" type="button">再来一局</button>
+            <button class="btn" id="result-select-btn" type="button">更换角色</button>
+            <button class="btn" id="result-title-btn" type="button">返回标题</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== 操作说明 ============================== -->
+    <div class="modal hidden" id="help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div class="modal-card">
+        <button class="modal-close" id="help-close" type="button" aria-label="关闭">×</button>
+        <div class="overlay-kicker">HOW TO PLAY</div>
+        <h2 id="help-title">操作说明</h2>
+        <div class="help-grid">
+          <section>
+            <h3><span class="help-badge help-badge-p1">1P</span> 键盘操作</h3>
+            <ul class="key-list">
+              <li><span><kbd>A</kbd><kbd>D</kbd></span><b>移动</b></li>
+              <li><span><kbd>W</kbd></span><b>跳跃</b></li>
+              <li><span><kbd>S</kbd></span><b>防御（按住）</b></li>
+              <li><span><kbd>F</kbd><kbd>G</kbd></span><b>轻击 / 重击</b></li>
+              <li><span><kbd>H</kbd></span><b>必杀 / 主唱（40 / 100 气）</b></li>
+              <li><span><kbd>R</kbd><kbd>E</kbd><kbd>Q</kbd></span><b>win飞：近战 / 远程 / 防御技</b></li>
+              <li><span><kbd>T</kbd></span><b>冲刺</b></li>
+            </ul>
+          </section>
+          <section>
+            <h3><span class="help-badge help-badge-p2">2P</span> 键盘操作</h3>
+            <ul class="key-list">
+              <li><span><kbd>←</kbd><kbd>→</kbd></span><b>移动</b></li>
+              <li><span><kbd>↑</kbd></span><b>跳跃</b></li>
+              <li><span><kbd>↓</kbd></span><b>防御（按住）</b></li>
+              <li><span><kbd>J</kbd><kbd>K</kbd></span><b>轻击 / 重击</b></li>
+              <li><span><kbd>L</kbd></span><b>必杀 / 主唱（40 / 100 气）</b></li>
+              <li><span><kbd>U</kbd><kbd>O</kbd><kbd>P</kbd></span><b>win飞：近战 / 远程 / 防御技</b></li>
+              <li><span><kbd>I</kbd></span><b>冲刺</b></li>
+            </ul>
+          </section>
+          <section class="help-wide">
+            <h3><span class="help-badge help-badge-touch">触屏</span> 不用键盘也能玩</h3>
+            <p>战斗界面会自动显示触屏控制器：左下是方向、跳跃和防御，右下是轻击、重击、必杀和冲刺。选择 win飞 时，动作区会自动多出“近战 / 远程 / 防御”三键，必杀键则显示为“主唱”。横屏握持，两根拇指同时操作即可；双人对战时左右各一套触屏按键。</p>
+            <p>在标题页或战斗界面的“触屏”按钮可以手动开关；选人界面直接点击卡片与锁定按钮，全程不需要键盘。</p>
+          </section>
+          <section>
+            <h3>连招与攻防</h3>
+            <ul class="bullet-list">
+              <li><b>轻击 → 重击 → 必杀</b>：上一招命中或命中防御后，在收招前按下一招即可取消接续。</li>
+              <li><b>防御</b>：按住防御键大幅减伤，只会受到少量削减伤害；必杀也能防住大部分伤害。</li>
+              <li><b>气</b>：攻击命中、被击中和防御都会积攒“气”，达到 40 即可释放角色必杀（win飞 需要 100 气）。</li>
+              <li><b>冲刺</b>：快速拉近距离或脱离角落，冲刺中按攻击可以直接出招。</li>
+              <li><b>空中攻击</b>：跳跃中按轻击或重击会使出空中踢与坠击。</li>
+              <li><b>win飞专属</b>：<strong>近战技</strong>“大宝破开”命中后再按一次近战技接“转击”；<strong>远程技</strong>掷出旋转大宝并在折返点留下“神秘气味”波；<strong>防御技</strong>“神秘气体”可挡下一次攻击并震退近身对手；气满 100 时按<strong>主唱</strong>发动全屏演出“海屿你”。</li>
+            </ul>
+          </section>
+          <section>
+            <h3>规则与角色</h3>
+            <ul class="bullet-list">
+              <li>每局 60 秒，三局两胜；时间到则比较剩余生命百分比。</li>
+              <li><b>林焰</b>：近战爆发，必杀“炎拳”向前突进。<b>苏岚</b>：远程控场，必杀“雷矢”发射雷电。</li>
+              <li><b>石磊</b>：重装强攻，必杀“震地”范围击飞。<b>夏星</b>：高速连击，必杀“星闪”五连打。</li>
+              <li><b>win飞</b>：音波主唱，手持大宝 SOD蜜；近战、远程、防御技围绕“大宝”和“神秘气体”展开，主唱“海屿你”具有全屏多段演出与专属歌词字幕。</li>
+              <li>所有角色与场景均由 Canvas 程序化绘制，玩法为 2D 横版格斗类型。</li>
+            </ul>
+          </section>
+        </div>
+        <div class="modal-footer">
+          <span>按 <kbd>Esc</kbd> 也可以关闭</span>
+          <button class="btn btn-primary" id="help-close-bottom" type="button">知道了，开打</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="rotate-hint" aria-hidden="true">
+    <div class="rotate-icon">⟳</div>
+    <b>请横屏游玩</b>
+    <span>三班快打为横屏格斗游戏，把手机转过来体验更好。</span>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/art-stage.js"></script>
+  <script src="js/art-fighter.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
