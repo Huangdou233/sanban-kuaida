@@ -359,6 +359,7 @@
         if (this.cooldowns.downFar > 0) this.cooldowns.downFar--;
         if (this.cooldowns.guardSkill > 0) this.cooldowns.guardSkill--;
       }
+      this.justLanded = false;
       if (this.frozen > 0) {
         this.frozen--;
         this.vx *= 0.7;
@@ -377,7 +378,6 @@
         this._updateTrail();
         return;
       }
-      this.justLanded = false;
 
       if (this.state === 'ko') this._updateKo(dt);
       else if (this.state === 'hit') this._updateHit(dt);
@@ -830,7 +830,7 @@
           else if (r < 0.72) want = 'light';
           else want = 'heavy';
         } else if (farReady && dist > 160 && dist < 780 && Math.random() < 0.1 + cfg.aggression * 0.24) {
-          want = Math.random() < 0.5 ? 'far' : 'downFar';
+          want = (downFarReady && Math.random() < 0.4) ? 'downFar' : 'far';
         } else if (downFarReady && dist > 220 && dist < 760 && Math.random() < 0.08 + cfg.aggression * 0.16) {
           want = 'downFar';
         } else if (me.char.ai.zoner && dist > 170 && dist < 800 && canSkill && Math.random() < 0.2 + cfg.skill * 0.35) {
@@ -1056,8 +1056,7 @@
       if (!opp || opp.state === 'ko') return false;
 
       const liUlt = !!m.isLiUlt;
-      const useAlt = liUlt && (this.liUltToggle = !this.liUltToggle);
-      const activeMove = useAlt && fighter.char.moves.skillAlt ? fighter.char.moves.skillAlt : m;
+      const activeMove = m;
       const totalDur = liUlt ? activeMove.duration * 2 : activeMove.duration;
 
       fighter.energy = Math.max(0, fighter.energy - activeMove.cost);
@@ -2151,6 +2150,7 @@
           }
 
           if (f.char.id === 'winfei') {
+            const palette = [col.note || '#ffe27a', col.accent2, col.accent, col.scent || '#8df5dd'];
             if (m.anim === 'near1' && sf >= m.startup && !f.impactSpawned) {
               f.impactSpawned = true;
               const gx = f.x + f.facing * 74;
@@ -2261,6 +2261,18 @@
         return p;
       }
       this.projectiles.push(p);
+      if (spec.type === 'iceShard' || spec.type === 'iceChain') {
+        SBKD.Audio.sfx('iceCast');
+        this.shake = Math.max(this.shake, 5);
+        this.flash = Math.max(this.flash, 0.1);
+        this.flashColor = f.char.colors.ice || '#9df0ff';
+        const ix = p.x;
+        const iy = p.y;
+        this._spawnGlow(ix, iy, f.char.colors.ice || '#9df0ff', 70, 14, 0.6);
+        this._spawnShards(ix, iy, 6, f.char.colors.iceLight || '#e8fbff', f.facing);
+        if (spec.type === 'iceChain') this._spawnBolts(ix, iy - 70, 4, f.char.colors.thunder || '#b9a3ff', 36, 12);
+        return p;
+      }
       SBKD.Audio.sfx('lightning');
       this.shake = Math.max(this.shake, 6);
       this.flash = Math.max(this.flash, 0.12);

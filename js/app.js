@@ -1026,17 +1026,19 @@
 
       if (this.songAudio) {
         const wfAudio = SBKD.CHARACTERS.winfei.moves.skill.audio;
-        try {
-          this.songAudio.pause();
-          if (this.songAudio.getAttribute('src') !== wfAudio) {
-            this.songAudio.src = wfAudio;
-            this.songAudio.load();
-          }
-          this.songAudio.currentTime = 0;
-          this.songAudio.volume = this.muted ? 0 : this.ultVolume;
-          const p = this.songAudio.play();
-          if (p && p.catch) p.catch(function () {});
-        } catch (err) { /* audio unavailable: visual ultimate still runs */ }
+        this.songAudio.pause();
+        if (payload.charId === 'winfei') {
+          try {
+            if (this.songAudio.getAttribute('src') !== wfAudio) {
+              this.songAudio.src = wfAudio;
+              this.songAudio.load();
+            }
+            this.songAudio.currentTime = 0;
+            this.songAudio.volume = this.muted ? 0 : this.ultVolume;
+            const p = this.songAudio.play();
+            if (p && p.catch) p.catch(function () {});
+          } catch (err) { /* audio unavailable: visual ultimate still runs */ }
+        }
       }
 
       this.hideBanner();
@@ -1204,22 +1206,26 @@
       this.lastTime = now;
 
       if (this.screen === 'battle' && this.battle) {
-        if (!this.paused) {
-          this.acc += dt;
-          const STEP = 1 / 60;
-          let steps = 0;
-          while (this.acc >= STEP && steps < 5) {
-            this.stepBattle();
-            this.acc -= STEP;
-            steps++;
+        try {
+          if (!this.paused) {
+            this.acc += dt;
+            const STEP = 1 / 60;
+            let steps = 0;
+            while (this.acc >= STEP && steps < 5) {
+              this.stepBattle();
+              this.acc -= STEP;
+              steps++;
+            }
+            if (steps >= 5) this.acc = 0;
+          } else {
+            this.acc = 0;
           }
-          if (steps >= 5) this.acc = 0;
-        } else {
-          this.acc = 0;
+          this.syncUltimateClock();
+          this.battle.render(this.el.ctx);
+          this.updateHUD();
+        } catch (err) {
+          if (window.console && console.error) console.error('[SBKD] loop error', err);
         }
-        this.syncUltimateClock();
-        this.battle.render(this.el.ctx);
-        this.updateHUD();
       }
 
       requestAnimationFrame(this._loopBound);

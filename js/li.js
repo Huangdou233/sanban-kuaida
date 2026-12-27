@@ -105,7 +105,7 @@
     cost: 100, startup: 0, active: 0, recovery: 0,
     damage: 0, hitstun: 0, blockstun: 0, hitstop: 0, knockback: 0, launch: 0,
     meterGain: 0, hitbox: null, cancel: [], sfxHit: 'hitSkill', spark: 'fire',
-    duration: 5.4, audio: 'li/firewind.wav', audioVolume: 0.86,
+    duration: 5.4, audio: '', audioVolume: 0.86,
     title: '火加风', subtitle: '李现 · 焚风',
     banner: '火 加 风',
     hits: [
@@ -123,7 +123,7 @@
     cost: 100, startup: 0, active: 0, recovery: 0,
     damage: 0, hitstun: 0, blockstun: 0, hitstop: 0, knockback: 0, launch: 0,
     meterGain: 0, hitbox: null, cancel: [], sfxHit: 'hitSkill', spark: 'electric',
-    duration: 5.4, audio: 'li/waterthunder.wav', audioVolume: 0.86,
+    duration: 5.4, audio: '', audioVolume: 0.86,
     title: '水加雷', subtitle: '李现 · 雷涛',
     banner: '水 加 雷',
     hits: [
