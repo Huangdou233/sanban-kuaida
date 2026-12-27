@@ -268,7 +268,7 @@
     }
   };
 
-  SBKD.CHARACTER_IDS = ['lin', 'su', 'shi', 'xia', 'winfei'];
+  SBKD.CHARACTER_IDS = ['lin', 'su', 'shi', 'xia', 'winfei', 'lixian'];
 
   SBKD.DIFFICULTIES = {
     easy: {

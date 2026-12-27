@@ -934,6 +934,111 @@
 
   Art.drawProjectile = function (ctx, p, time) {
     if (!p) return;
+    if (p.type === 'iceShard') {
+      const dir = p.dir || 1;
+      const col = (p.owner && p.owner.char && p.owner.char.colors) || {};
+      const ice = col.ice || '#9df0ff';
+      const light = col.iceLight || '#e8fbff';
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(dir, 1);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(0, 0, 4, 0, 0, 70);
+      g.addColorStop(0, 'rgba(220, 250, 255, 0.45)');
+      g.addColorStop(0.5, 'rgba(125, 230, 255, 0.2)');
+      g.addColorStop(1, 'rgba(125, 230, 255, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-80, -70, 160, 140);
+      ctx.restore();
+      // trailing frost needles
+      ctx.strokeStyle = hexA(ice, 0.65);
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-28 - i * 14, -10 + i * 7);
+        ctx.lineTo(-58 - i * 16, -14 + i * 9);
+        ctx.stroke();
+      }
+      // main crystal spear
+      ctx.fillStyle = light;
+      ctx.strokeStyle = '#2d6fa8';
+      ctx.lineWidth = 2.6;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-48, -6);
+      ctx.lineTo(8, -22);
+      ctx.lineTo(54, 0);
+      ctx.lineTo(8, 20);
+      ctx.lineTo(-48, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = hexA(ice, 0.9);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-42, 1);
+      ctx.lineTo(44, 0);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    if (p.type === 'iceChain') {
+      const dir = p.dir || 1;
+      const col = (p.owner && p.owner.char && p.owner.char.colors) || {};
+      const ice = col.ice || '#9df0ff';
+      const water = col.water || '#4fc4ff';
+      const thunder = col.thunder || '#b9a3ff';
+      const tick = time * 8 + (p.seed || 0);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(dir, 1);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const g = ctx.createRadialGradient(0, -70, 4, 0, -70, 120);
+      g.addColorStop(0, 'rgba(180, 235, 255, 0.32)');
+      g.addColorStop(0.6, 'rgba(120, 190, 255, 0.14)');
+      g.addColorStop(1, 'rgba(120, 190, 255, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-120, -190, 240, 200);
+      ctx.restore();
+      // jagged ice spikes rising from the ground
+      ctx.fillStyle = hexA(ice, 0.82);
+      ctx.strokeStyle = '#2d6fa8';
+      ctx.lineWidth = 2.4;
+      for (let i = -2; i <= 2; i++) {
+        const bx = i * 22;
+        const h = 88 - Math.abs(i) * 16 + Math.sin(tick + i) * 6;
+        ctx.beginPath();
+        ctx.moveTo(bx - 12, 26);
+        ctx.lineTo(bx, -h);
+        ctx.lineTo(bx + 13, 26);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      // binding chain of frost and thunder
+      ctx.strokeStyle = water;
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let x = -56; x <= 56; x += 8) {
+        const y = -8 + Math.sin(x * 0.12 - tick) * 14;
+        if (x === -56) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.strokeStyle = thunder;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-18, -16); ctx.lineTo(-4, -52 + Math.sin(tick) * 8); ctx.lineTo(14, -24); ctx.lineTo(26, -64);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
     if (p.type === 'bottle') {
       const ac = (p.owner && p.owner.char && p.owner.char.colors) || {};
       const moveDir = p.vx >= 0 ? 1 : -1;

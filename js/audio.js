@@ -221,6 +221,16 @@
           this.tone(155, t, 0.3, 'sine', 0.3, { toFreq: 48 });
           this.tone(880, t + 0.02, 0.22, 'triangle', 0.08, { toFreq: 1320 });
           break;
+        case 'iceCast':
+          this.tone(1320, t, 0.22, 'sine', 0.1, { toFreq: 2400 });
+          this.noise(t, 0.22, 0.18, { type: 'highpass', freq: 2600 });
+          this.tone(620, t + 0.04, 0.18, 'triangle', 0.07, { toFreq: 1180 });
+          break;
+        case 'iceHit':
+          this.noise(t, 0.2, 0.28, { type: 'highpass', freq: 2200 });
+          this.tone(1560, t, 0.18, 'sine', 0.14, { toFreq: 520 });
+          this.tone(880, t + 0.02, 0.24, 'triangle', 0.1, { toFreq: 280 });
+          break;
         case 'fire':
           this.noise(t, 0.4, 0.2, { type: 'bandpass', freq: 350, toFreq: 1600, q: 0.5 });
           this.tone(90, t, 0.4, 'sawtooth', 0.12, { toFreq: 240, filter: 'lowpass', freq: 900 });

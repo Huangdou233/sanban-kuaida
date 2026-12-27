@@ -15,7 +15,7 @@
     return {
       left: false, right: false, jump: false, guard: false,
       light: false, heavy: false, skill: false, dash: false,
-      near: false, far: false, guardSkill: false
+      near: false, far: false, downFar: false, guardSkill: false
     };
   }
 
@@ -62,8 +62,11 @@
       this.hitBy = -1;
       this.trail = [];
       this.trailTick = 0;
-      this.cooldowns = { near: 0, far: 0, guardSkill: 0 };
+      this.cooldowns = { near: 0, far: 0, downFar: 0, guardSkill: 0 };
       this.gasGuard = 0;
+      this.iceShell = 0;
+      this.frozen = 0;
+      this.frozenBy = -1;
       this.weaponOut = false;
       this.ultSinging = false;
     }
@@ -96,8 +99,11 @@
       this.hitBy = -1;
       this.trail = [];
       this.trailTick = 0;
-      this.cooldowns = { near: 0, far: 0, guardSkill: 0 };
+      this.cooldowns = { near: 0, far: 0, downFar: 0, guardSkill: 0 };
       this.gasGuard = 0;
+      this.iceShell = 0;
+      this.frozen = 0;
+      this.frozenBy = -1;
       this.weaponOut = false;
       this.ultSinging = false;
     }
@@ -117,13 +123,17 @@
         add('skill', 8);
       }
       if (input.near && moves.near1) {
-        const chaining = this.state === 'attack' && this.moveId === 'near1';
+        const chaining = this.state === 'attack' && /^near[1-5]$/.test(this.moveId || '');
         if (this.cooldowns.near > 0 && !chaining) SBKD.Audio.sfx('deny');
         add('near', chaining ? 10 : 8);
       }
       if (input.far && moves.far) {
         if (this.cooldowns.far > 0) SBKD.Audio.sfx('deny');
         add('far', 8);
+      }
+      if (input.downFar && moves.downFar) {
+        if (this.cooldowns.downFar > 0) SBKD.Audio.sfx('deny');
+        add('downFar', 8);
       }
       if (input.guardSkill && moves.guardSkill) {
         if (this.cooldowns.guardSkill > 0) SBKD.Audio.sfx('deny');
@@ -159,14 +169,18 @@
       if (airborne) return false;
       const moves = this.char.moves;
       if (type === 'skill') return !!moves.skill && this.energy >= moves.skill.cost;
-      if (type === 'near') return !!moves.near1 && this.cooldowns.near <= 0;
+      if (type === 'near') {
+        const chaining = this.state === 'attack' && this.moveId && /^near[1-5]$/.test(this.moveId);
+        return !!moves.near1 && (chaining || this.cooldowns.near <= 0);
+      }
       if (type === 'far') return !!moves.far && this.cooldowns.far <= 0;
+      if (type === 'downFar') return !!moves.downFar && this.cooldowns.downFar <= 0;
       if (type === 'guardSkill') return !!moves.guardSkill && this.cooldowns.guardSkill <= 0;
       return false;
     }
 
     pickAttack(airborne) {
-      const allowed = airborne ? ['light', 'heavy'] : ['light', 'heavy', 'skill', 'near', 'far', 'guardSkill'];
+      const allowed = airborne ? ['light', 'heavy'] : ['light', 'heavy', 'skill', 'near', 'far', 'downFar', 'guardSkill'];
       for (let i = this.buffer.length - 1; i >= 0; i--) {
         const t = this.buffer[i].type;
         if (allowed.indexOf(t) === -1) continue;
@@ -179,16 +193,18 @@
 
     pickCancel(allowed) {
       const moves = this.char.moves;
-      const near2Allowed = this.state === 'attack' && this.moveId === 'near1';
+      const nearChainNext = this.state === 'attack' && /^near[1-5]$/.test(this.moveId || '');
       for (let i = this.buffer.length - 1; i >= 0; i--) {
         const t = this.buffer[i].type;
         if (allowed.indexOf(t) === -1) continue;
         if (t === 'skill') {
           if (!moves.skill || this.energy < moves.skill.cost) continue;
         } else if (t === 'near') {
-          if (!near2Allowed && (!moves.near1 || this.cooldowns.near > 0)) continue;
+          if (!nearChainNext && (!moves.near1 || this.cooldowns.near > 0)) continue;
         } else if (t === 'far') {
           if (!moves.far || this.cooldowns.far > 0) continue;
+        } else if (t === 'downFar') {
+          if (!moves.downFar || this.cooldowns.downFar > 0) continue;
         } else if (t === 'guardSkill') {
           continue;
         }
@@ -202,6 +218,7 @@
       const moves = this.char.moves;
       if (moveId === 'near1' && this.cooldowns.near > 0) return false;
       if (moveId === 'far' && this.cooldowns.far > 0) return false;
+      if (moveId === 'downFar' && this.cooldowns.downFar > 0) return false;
       const m = moves[moveId];
       if (!m || m.isUltimate) return false;
       if (m.cost && this.energy < m.cost) return false;
@@ -212,15 +229,20 @@
       const moves = this.char.moves;
       if (type === 'skill' && moves.skill && moves.skill.isUltimate) return false;
       const air = !this.onGround && this.state !== 'dash';
+      if (!air && this.frozen > 0) return false;
       let moveId;
       if (air) {
         if (type === 'light') moveId = 'airLight';
         else if (type === 'heavy') moveId = 'airHeavy';
         else return false;
       } else if (type === 'near') {
-        moveId = (this.state === 'attack' && this.moveId === 'near1' && moves.near2) ? 'near2' : 'near1';
+        const chainNum = /^near([1-5])$/.exec(this.state === 'attack' ? (this.moveId || '') : '') ;
+        const nextId = chainNum ? 'near' + (parseInt(chainNum[1], 10) + 1) : 'near1';
+        moveId = moves[nextId] ? nextId : 'near1';
       } else if (type === 'far') {
         moveId = 'far';
+      } else if (type === 'downFar') {
+        moveId = 'downFar';
       } else {
         moveId = type;
       }
@@ -228,6 +250,7 @@
       if (!this.canStartMove(type, moveId)) return false;
       if (moveId === 'near1') this.cooldowns.near = m.cd || 150;
       if (moveId === 'far') this.cooldowns.far = m.cd || 180;
+      if (moveId === 'downFar') this.cooldowns.downFar = m.cd || 210;
       if (m.cost) this.energy -= m.cost;
       this.state = 'attack';
       this.stateFrame = 0;
@@ -264,6 +287,7 @@
       this.stateFrame = 0;
       this.stateDur = m.stateDur || 52;
       this.gasGuard = m.activeFrames || 28;
+      this.iceShell = m.freezeOnBlock || 0;
       this.guardStun = 0;
       this.vx = 0;
       this.move = null;
@@ -271,7 +295,7 @@
       this.attackConnected = false;
       this.attackId++;
       this.buffer = [];
-      SBKD.Audio.sfx('gasOn');
+      SBKD.Audio.sfx(this.char.id === 'lixian' ? 'iceCast' : 'gasOn');
       return true;
     }
 
@@ -332,7 +356,26 @@
       if (this.cooldowns) {
         if (this.cooldowns.near > 0) this.cooldowns.near--;
         if (this.cooldowns.far > 0) this.cooldowns.far--;
+        if (this.cooldowns.downFar > 0) this.cooldowns.downFar--;
         if (this.cooldowns.guardSkill > 0) this.cooldowns.guardSkill--;
+      }
+      if (this.frozen > 0) {
+        this.frozen--;
+        this.vx *= 0.7;
+        if (this.onGround) this.x = clamp(this.x + this.vx * dt, B.left, B.right);
+        else this.integrate(dt);
+        this.state = 'hit';
+        this.stateFrame = 0;
+        this.stateDur = Math.max(1, this.frozen);
+        if (this.frozen <= 0) {
+          this.frozenBy = -1;
+          this.state = this.onGround ? 'idle' : 'jump';
+          this.stateFrame = 0;
+          this.stateDur = 0;
+          this.vx = 0;
+        }
+        this._updateTrail();
+        return;
       }
       this.justLanded = false;
 
@@ -428,6 +471,7 @@
       this.faceOpponent(opp);
       this.stateFrame++;
       if (this.gasGuard > 0) this.gasGuard--;
+      if (this.iceShell > 0) this.iceShell--;
       this.vx *= 0.82;
       this.x = clamp(this.x + this.vx * dt, B.left, B.right);
       if (this.stateFrame >= this.stateDur) {
@@ -435,6 +479,7 @@
         this.stateFrame = 0;
         this.stateDur = 0;
         this.gasGuard = 0;
+        this.iceShell = 0;
         if (input.guard && this.onGround) {
           this.state = 'guard';
           this.guardStun = 0;
@@ -479,7 +524,8 @@
         }
       }
 
-      if (this.attackConnected && m.cancel && m.cancel.length && f >= m.startup + m.active) {
+      const liNearCancel = this.char.id === 'lixian' && /^near[1-5]$/.test(this.moveId || '');
+      if ((this.attackConnected || liNearCancel) && m.cancel && m.cancel.length && f >= m.startup + m.active) {
         const next = this.pickCancel(m.cancel);
         if (next) {
           if (this.beginAction(next)) return;
@@ -555,6 +601,9 @@
       this.buffer = [];
       this.guardStun = 0;
       this.gasGuard = 0;
+      this.iceShell = 0;
+      this.frozen = 0;
+      this.frozenBy = -1;
       this.weaponOut = false;
       this.ultSinging = false;
       this.move = null;
@@ -582,7 +631,7 @@
             char: this.char, x: this.x, y: this.y, facing: this.facing, state: this.state,
             stateFrame: this.stateFrame, stateDur: this.stateDur, move: this.move, moveId: this.moveId,
             vy: this.vy, onGround: this.onGround, flash: 0, weaponOut: this.weaponOut,
-            gasGuard: 0, ultSinging: false, life: 12, maxLife: 12
+            gasGuard: 0, iceShell: 0, frozen: 0, ultSinging: false, life: 12, maxLife: 12
           });
         }
       } else {
@@ -642,6 +691,7 @@
       const moves = me.char.moves;
       const nearReady = !!(moves.near1 && me.cooldowns && me.cooldowns.near <= 0);
       const farReady = !!(moves.far && me.cooldowns && me.cooldowns.far <= 0);
+      const downFarReady = !!(moves.downFar && me.cooldowns && me.cooldowns.downFar <= 0);
       const gasReady = !!(moves.guardSkill && me.cooldowns && me.cooldowns.guardSkill <= 0);
 
       if (this.attackCooldown > 0) this.attackCooldown--;
@@ -724,7 +774,7 @@
       // follow-up while attacking
       if (me.state === 'attack' && me.move) {
         const m = me.move;
-        if (me.moveId === 'near1' && moves.near2 && me.attackConnected && this.comboIntent) {
+        if (/^near[1-5]$/.test(me.moveId || '') && moves['near' + (parseInt(me.moveId.slice(4), 10) + 1)] && me.attackConnected && this.comboIntent) {
           out.near = true;
           return out;
         }
@@ -780,7 +830,9 @@
           else if (r < 0.72) want = 'light';
           else want = 'heavy';
         } else if (farReady && dist > 160 && dist < 780 && Math.random() < 0.1 + cfg.aggression * 0.24) {
-          want = 'far';
+          want = Math.random() < 0.5 ? 'far' : 'downFar';
+        } else if (downFarReady && dist > 220 && dist < 760 && Math.random() < 0.08 + cfg.aggression * 0.16) {
+          want = 'downFar';
         } else if (me.char.ai.zoner && dist > 170 && dist < 800 && canSkill && Math.random() < 0.2 + cfg.skill * 0.35) {
           want = 'skill';
         }
@@ -793,6 +845,7 @@
         const base = cfg.thinkDelay;
         this.attackCooldown = base + 3 + Math.floor(Math.random() * (base + 5));
         if (want === 'skill') this.skillCooldown = 70 + Math.floor(Math.random() * 55);
+        if (want === 'downFar') this.downFarIntent = true;
         if (want === 'heavy') this.attackCooldown += 8;
         return out;
       }
@@ -1002,12 +1055,18 @@
       const opp = this.fighters[1 - fighter.id];
       if (!opp || opp.state === 'ko') return false;
 
-      fighter.energy = Math.max(0, fighter.energy - m.cost);
+      const liUlt = !!m.isLiUlt;
+      const useAlt = liUlt && (this.liUltToggle = !this.liUltToggle);
+      const activeMove = useAlt && fighter.char.moves.skillAlt ? fighter.char.moves.skillAlt : m;
+      const totalDur = liUlt ? activeMove.duration * 2 : activeMove.duration;
+
+      fighter.energy = Math.max(0, fighter.energy - activeMove.cost);
       this.projectiles = [];
       this.freezeFrames = 0;
       this.ult = {
-        attackerId: fighter.id, defenderId: opp.id, time: 0, duration: m.duration,
-        nextHit: 0, noteTimer: 0, finalDone: false
+        attackerId: fighter.id, defenderId: opp.id, time: 0, duration: totalDur,
+        nextHit: 0, noteTimer: 0, finalDone: false,
+        liUlt: liUlt, activeMove: activeMove, stage: 0
       };
       this.phase = 'ult';
       this.combos = [{ count: 0, timer: 0 }, { count: 0, timer: 0 }];
@@ -1020,6 +1079,9 @@
         f.buffer = [];
         f.guardStun = 0;
         f.gasGuard = 0;
+        f.iceShell = 0;
+        f.frozen = 0;
+        f.frozenBy = -1;
         f.weaponOut = false;
         f.vx = 0;
         f.vy = 0;
@@ -1035,7 +1097,7 @@
       lock(fighter);
       lock(opp);
       fighter.state = 'idle';
-      fighter.ultSinging = true;
+      fighter.ultSinging = !liUlt;
       opp.state = 'hit';
       opp.stateDur = 999;
       opp.hitBy = fighter.id;
@@ -1047,12 +1109,12 @@
         attackerId: fighter.id,
         charId: fighter.char.id,
         name: fighter.char.name,
-        title: m.name,
-        subtitle: fighter.char.name + ' · 主唱',
-        audio: m.audio,
-        audioVolume: m.audioVolume || 0.82,
-        duration: m.duration,
-        lyrics: m.lyrics.map((l) => Object.assign({}, l)),
+        title: activeMove.title || activeMove.name,
+        subtitle: fighter.char.name + (liUlt ? ' · 冰火双绝' : ' · 主唱'),
+        audio: activeMove.audio,
+        audioVolume: activeMove.audioVolume || 0.82,
+        duration: totalDur,
+        lyrics: (activeMove.lyrics || []).map((l) => Object.assign({}, l)),
         colors: {
           aura: fighter.char.colors.aura,
           aura2: fighter.char.colors.aura2,
@@ -1060,7 +1122,8 @@
           accent2: fighter.char.colors.accent2
         }
       });
-      this._spawnUltStartEffects(fighter, opp);
+      if (liUlt) this._spawnLiUltStage(fighter, opp, 0);
+      else this._spawnUltStartEffects(fighter, opp);
       return true;
     }
 
@@ -1081,6 +1144,7 @@
         this.phase = 'fight';
         return;
       }
+      if (u.liUlt) { this._updateLiUltimate(); return; }
       const attacker = this.fighters[u.attackerId];
       const defender = this.fighters[u.defenderId];
       const m = attacker.char.moves.skill;
@@ -1116,6 +1180,137 @@
         u.finalDone = true;
         this._ultFinal(attacker, defender, m);
       }
+    }
+
+    /* --------------------------- LIXIAN ULTIMATE ------------------------ */
+    _liUltMove(stage) {
+      const c = this.fighters[this.ult.attackerId].char.moves;
+      return stage === 0 ? c.skill : (c.skillAlt || c.skill);
+    }
+
+    _spawnLiUltStage(fighter, opp, stage) {
+      const move = this._liUltMove(stage);
+      const fire = move.ultKind === 'fire';
+      const col = fighter.char.colors;
+      this.emit('liUltStage', {
+        title: move.title, banner: move.banner, stage: stage,
+        audio: move.audio, audioVolume: move.audioVolume || 0.86,
+        duration: move.duration
+      });
+      this.flash = Math.max(this.flash, 0.28);
+      this.flashColor = fire ? col.fireLight : col.ice;
+      this.shake = Math.max(this.shake, 12);
+      const ox = fire ? fighter.x + fighter.facing * 130 : opp.x;
+      const oy = fire ? fighter.y - 125 : fighter.y - 260;
+      this._spawnGlow(ox, oy, fire ? col.fire : col.water, 210, 28, 0.8);
+      this._spawnRing(ox, oy, { size: 26, grow: 330, color: fire ? col.fire : col.ice, lineWidth: 9, life: 32, glow: true });
+    }
+
+    _updateLiUltimate() {
+      const u = this.ult;
+      const attacker = this.fighters[u.attackerId];
+      const defender = this.fighters[u.defenderId];
+      const stage = u.time < this._liUltMove(0).duration ? 0 : 1;
+      if (stage !== u.stage) {
+        u.stage = stage;
+        u.nextHit = 0;
+        u.finalDone = false;
+        this._spawnLiUltStage(attacker, defender, stage);
+      }
+      const m = this._liUltMove(stage);
+      const localT = u.time - (stage === 1 ? this._liUltMove(0).duration : 0);
+      u.time += DT;
+      attacker.state = 'idle';
+      attacker.stateFrame = 0;
+      attacker.stateDur = 0;
+      attacker.ultSinging = false;
+      attacker.vx = 0;
+      defender.state = 'hit';
+      defender.stateFrame = this._frame % 4;
+      defender.stateDur = 24;
+      defender.hitBy = attacker.id;
+
+      const fire = m.ultKind === 'fire';
+      const col = attacker.char.colors;
+      if (this._frame % 2 === 0) {
+        if (fire) {
+          this._spawnEmbers(rand(100, 1180), rand(240, 560), 3, col.fire, attacker.facing);
+          if (this._frame % 6 === 0) this._spawnScentPuff(rand(100, 1180), rand(240, 540), col, 0.45);
+        } else {
+          this._spawnBolts(rand(100, 1180), rand(150, 520), 2, col.ice, 45, 12);
+          if (this._frame % 6 === 0) this._spawnRain(rand(100, 1180), rand(80, 300), col.water, 6);
+        }
+      }
+
+      while (u.nextHit < m.hits.length && localT >= m.hits[u.nextHit].time) {
+        const hit = m.hits[u.nextHit];
+        u.nextHit++;
+        this._liUltTick(attacker, defender, hit, col, fire);
+        if (this.phase !== 'ult') return;
+      }
+      if (!u.finalDone && localT >= m.finalTime) {
+        u.finalDone = true;
+        this._liUltFinal(attacker, defender, m, fire);
+      }
+    }
+
+    _liUltTick(attacker, defender, hit, col, fire) {
+      let damage = hit.damage || 0;
+      if (defender.hp > 1) damage = Math.min(damage, defender.hp - 1);
+      else damage = 0;
+      if (damage > 0) {
+        defender.hp = Math.max(1, defender.hp - damage);
+        defender.energy = Math.min(100, defender.energy + damage * 0.06);
+      }
+      defender.flash = 5;
+      this.combos[attacker.id].count++;
+      this.combos[attacker.id].timer = 1300;
+      const ix = rand(140, 1140);
+      const iy = defender.y - rand(40, 150);
+      this.shake = Math.max(this.shake, 5 + damage * 0.25);
+      if (fire) {
+        this._spawnEmbers(ix, iy, 12, col.fire, attacker.facing);
+        this._spawnGlow(ix, iy, col.fireLight, 110, 18, 0.7);
+        this._spawnRing(ix, iy, { size: 20, grow: 170, color: col.fire, lineWidth: 7, life: 24, glow: true });
+        this._spawnSparks(ix, iy, 10, col.fireLight, 420, 1.0);
+      } else {
+        this._spawnRain(ix, iy - 180, col.water, 7);
+        this._spawnBolts(ix, iy, 6, col.ice, 65, 14);
+        this._spawnRing(ix, iy, { size: 20, grow: 150, color: col.ice, lineWidth: 6, life: 22, glow: true });
+        this._spawnGlow(ix, iy, col.thunder, 105, 18, 0.65);
+      }
+    }
+
+    _liUltFinal(attacker, defender, m, fire) {
+      if (!this.ult) return;
+      attacker.ultSinging = false;
+      defender.ultSinging = false;
+      defender.state = 'hit';
+      defender.stateFrame = 0;
+      defender.stateDur = 999;
+      defender.hitBy = attacker.id;
+      const col = attacker.char.colors;
+      this.shake = Math.max(this.shake, 22);
+      this.flash = Math.max(this.flash, 0.48);
+      this.flashColor = fire ? col.fireLight : '#d4f4ff';
+      for (let i = 0; i < 7; i++) {
+        const x = 120 + i * 175;
+        if (fire) this._spawnEmbers(x, rand(220, 540), 14, col.fire, attacker.facing);
+        else { this._spawnRain(x, 90, col.water, 10); this._spawnBolts(x, rand(200, 500), 4, col.ice, 60, 16); }
+      }
+      this._spawnRing(defender.x, defender.y - 110, { size: 32, grow: 420, color: fire ? col.fire : col.ice, lineWidth: 12, life: 38, glow: true });
+      this._spawnGlow(defender.x, defender.y - 110, fire ? col.fire : col.iceLight, 230, 30, 0.85);
+      const finalMove = {
+        name: m.name + ' · 终', anim: 'l_ultfinal',
+        damage: m.finalDamage, hitstun: m.finalHitstun, blockstun: 0, hitstop: m.finalHitstop,
+        knockback: m.finalKnockback, launch: m.finalLaunch, meterGain: 0,
+        sfxHit: 'hitSkill', spark: fire ? 'fire' : 'electric', cost: 1
+      };
+      const isLast = this.ult.stage === 1;
+      this._applyHit(attacker, defender, finalMove, {
+        isUltFinal: true, isLiUlt: true, dir: attacker.facing, hitX: defender.x, hitY: defender.y - 112
+      });
+      if (isLast) this._finishUlt(attacker, defender);
     }
 
     _ultTick(attacker, defender, hit, col) {
@@ -1193,7 +1388,7 @@
           attacker.vx = 0;
         }
       }
-      if (wasUlt) {
+      if (wasUlt && (!wasUlt.liUlt || wasUlt.stage === 1)) {
         this.emit('ultEnd', {
           attackerId: wasUlt.attackerId,
           ko: this.phase === 'roundEnd' || this.phase === 'matchEnd'
@@ -1355,12 +1550,12 @@
 
     _projectileSpecToMove(p) {
       const s = p.spec;
-      const names = { bolt: '雷矢', bottle: '大宝回旋', scent: '神秘气味' };
+      const names = { bolt: '雷矢', bottle: '大宝回旋', scent: '神秘气味', iceShard: '冰锥', iceChain: '冰棱锁链' };
       return {
         name: s.name || names[p.type] || '飞行道具', anim: 'skill',
         damage: s.damage, hitstun: s.hitstun, blockstun: s.blockstun, hitstop: s.hitstop,
         knockback: s.knockback, launch: s.launch, meterGain: s.meterGain || 0,
-        sfxHit: s.sfxHit || 'hitLight', spark: s.spark || 'small'
+        sfxHit: s.sfxHit || 'hitLight', spark: s.spark || 'small', freeze: s.freeze || 0
       };
     }
 
@@ -1385,7 +1580,7 @@
 
     _spawnProjectileHitFx(p) {
       const c = p.owner.char.colors;
-      const tone = p.type === 'bolt' ? '#7eeaff' : (c.scent || '#8df5dd');
+      const tone = p.type === 'bolt' ? '#7eeaff' : (p.type === 'iceShard' || p.type === 'iceChain') ? (c.ice || '#9df0ff') : (c.scent || '#8df5dd');
       this._spawnRing(p.x, p.y, { size: 14, grow: 60, color: tone, lineWidth: 4, life: 20, glow: true });
       if (p.type === 'bolt') {
         this._spawnSparks(p.x, p.y, 14, '#8df1ff', 520);
@@ -1396,6 +1591,9 @@
         this._spawnScentPuff(p.x, p.y, c, 0.8);
         this._spawnNotes(p.x, p.y - 10, 3, [c.note || '#ffe27a', c.accent2, c.scent || '#8df5dd'], p.dir, 200);
         this.shake = Math.max(this.shake, 8);
+      } else if (p.type === 'iceShard' || p.type === 'iceChain') {
+        this._spawnIcePrison(p.x, p.y, c);
+        if (p.type === 'iceChain') this._spawnBolts(p.x, p.y - 40, 5, c.thunder || '#b9a3ff', 50, 14);
       } else if (p.type === 'scent') {
         this._spawnScentPuff(p.x, p.y, c, 1.15);
         this._spawnGlow(p.x, p.y, c.scent || '#8df5dd', 82, 18, 0.6);
@@ -1472,7 +1670,28 @@
           continue;
         }
 
-        // straight projectiles: Su's lightning bolt and winfei's scent wave
+        if (p.type === 'iceChain') {
+          p.x += p.vx * DT;
+          p.life--;
+          if (p.life <= 0 || p.x < -160 || p.x > SBKD.WIDTH + 160) { p.dead = true; continue; }
+          if (this._frame % 4 === 0) {
+            this._spawnRain(p.x + rand(-40, 40), p.y - 110, p.owner.char.colors.water || '#4fc4ff', 3);
+            this._spawnBolts(p.x, p.y - 80, 2, p.owner.char.colors.thunder || '#b9a3ff', 36, 10);
+          }
+          const target = this.fighters[1 - p.owner.id];
+          if (!target || target.state === 'ko') continue;
+          const box = { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h };
+          if (boxesOverlap(box, this.getHurtbox(target))) {
+            const move = this._projectileSpecToMove(p);
+            this._applyHit(p.owner, target, move, { isProjectile: true, dir: p.dir, hitX: p.x, hitY: p.y });
+            p.dead = true;
+            this._spawnProjectileHitFx(p);
+            if (this.phase !== 'fight') break;
+          }
+          continue;
+        }
+
+        // straight projectiles: Su's lightning bolt, Li's ice shard and winfei's scent wave
         p.x += p.vx * DT;
         p.life--;
         if (p.x < -160 || p.x > SBKD.WIDTH + 160 || p.life <= 0) {
@@ -1482,6 +1701,10 @@
         if (p.type === 'scent') {
           if (this._frame % 3 === 0) {
             this._spawnScentPuff(p.x, p.y, p.owner.char.colors, 0.28);
+          }
+        } else if (p.type === 'iceShard') {
+          if (this._frame % 3 === 0) {
+            this._spawnShards(p.x - p.dir * 30, p.y, 2, p.owner.char.colors.ice || '#9df0ff', p.dir);
           }
         } else if (this._frame % 2 === 0 && this.particles.length < 420) {
           this._addParticle({
@@ -1519,6 +1742,9 @@
 
       if (defender.gasGuard > 0 && !opts.isCounter && !opts.bypassGasGuard) {
         return this._triggerGasGuard(attacker, defender, move, opts);
+      }
+      if (defender.iceShell > 0 && !opts.isCounter && !opts.bypassGasGuard) {
+        return this._triggerIceShell(attacker, defender, move, opts);
       }
 
       let damage, hitstun, blockstun, hitstop, knockback, launch, sfxHit, spark;
@@ -1615,6 +1841,15 @@
         defender.vy = 0;
       }
 
+      if (move.freeze && !blocking && defender.state === 'hit' && defender.hp > 0 && !opts.isUltFinal) {
+        defender.frozen = Math.max(defender.frozen, move.freeze);
+        defender.frozenBy = attacker.id;
+        defender.stateDur = Math.max(defender.stateDur, move.freeze);
+        defender.vx = 0;
+        defender.vy = 0;
+        this._spawnIcePrison(defender.x, defender.y - 96, defender.char.colors);
+      }
+
       if (wasHit) this.combos[attacker.id].count++;
       else this.combos[attacker.id].count = 1;
       this.combos[attacker.id].timer = 95;
@@ -1628,6 +1863,62 @@
       SBKD.Audio.sfx(sfxHit || 'hitLight');
       this._spawnHitEffects(hpX, hpY, spark, col, damage, dir);
       return true;
+    }
+
+    _triggerIceShell(attacker, defender, move, opts) {
+      defender.iceShell = 0;
+      defender.gasGuard = 0;
+      defender.state = 'idle';
+      defender.stateFrame = 0;
+      defender.stateDur = 0;
+      defender.guardStun = 0;
+      defender.vx = 0;
+      defender.flash = 8;
+      const col = defender.char.colors;
+      this.freezeFrames = Math.max(this.freezeFrames, 8);
+      this.shake = Math.max(this.shake, 10);
+      this.flash = Math.max(this.flash, 0.18);
+      this.flashColor = col.ice || '#9df0ff';
+      SBKD.Audio.sfx('iceHit');
+      this.combos[attacker.id].count = 0;
+      this.combos[attacker.id].timer = 0;
+      this._spawnIcePrison(defender.x, defender.y - 96, col);
+      if (!opts.isProjectile) {
+        const burst = defender.char.moves.guardBurst;
+        if (burst) {
+          this.freezeFrames = Math.max(this.freezeFrames, 8);
+          this._applyHit(defender, attacker, burst, {
+            isCounter: true, dir: defender.facing,
+            hitX: attacker.x - defender.facing * 14, hitY: attacker.y - 112
+          });
+        }
+      }
+      return true;
+    }
+
+    _spawnIcePrison(x, y, col) {
+      const ice = (col && col.ice) || '#9df0ff';
+      this._spawnRing(x, y, { size: 16, grow: 120, color: ice, lineWidth: 6, life: 24, glow: true });
+      this._spawnGlow(x, y, ice, 110, 18, 0.6);
+      this._spawnSparks(x, y, 12, '#e8fbff', 340, 0.9);
+      for (let i = 0; i < 8; i++) {
+        this._addParticle({
+          type: 'shard', x: x + rand(-38, 38), y: y + rand(-55, 45),
+          vx: rand(-90, 90), vy: -rand(60, 220), grav: 700,
+          life: 22 + Math.floor(Math.random() * 10), size: rand(4, 9),
+          color: i % 3 === 0 ? '#ffffff' : ice, rot: rand(0, TAU), rotV: rand(-6, 6)
+        });
+      }
+    }
+
+    _spawnRain(x, y, color, count) {
+      for (let i = 0; i < count; i++) {
+        this._addParticle({
+          type: 'streak', x: x + rand(-70, 70), y: y + rand(-40, 40),
+          vx: rand(-30, 30), vy: rand(420, 780), life: 16 + Math.floor(Math.random() * 10),
+          size: rand(1.6, 3), color: i % 3 === 0 ? '#ffffff' : color
+        });
+      }
     }
 
     _triggerGasGuard(attacker, defender, move, opts) {
@@ -1670,10 +1961,24 @@
       });
       this._spawnGlow(x, y, col.aura2 || col.aura, heavy ? 68 : 36, heavy ? 14 : 10, 0.55);
 
-      if (spark === 'fire') {
+      if (spark === 'fire' && col.fire) {
+        this._spawnEmbers(x, y, 24, col.fire || '#ff7a3c', dir);
+        this._spawnEmbers(x, y, 10, '#ffe082', dir);
+        this._spawnRing(x, y, { size: 22, grow: 106, color: col.fire || '#ff7a3c', lineWidth: 7, life: 26, glow: true });
+        this._spawnGlow(x, y, col.fireLight || '#ffe082', 100, 18, 0.6);
+      } else if (spark === 'fire') {
         this._spawnEmbers(x, y, 26, col.aura, dir);
         this._spawnEmbers(x, y, 10, '#ffe7a2', dir);
         this._spawnRing(x, y, { size: 24, grow: 92, color: '#ffb347', lineWidth: 7, life: 26, glow: true });
+      } else if (spark === 'ice') {
+        this._spawnSparks(x, y, 12, '#d6f8ff', 440, 1.0);
+        this._spawnGlow(x, y, col.ice || '#9df0ff', 92, 18, 0.65);
+        this._spawnRing(x, y, { size: 18, grow: 96, color: col.ice || '#9df0ff', lineWidth: 5, life: 24, glow: true });
+        this._spawnShards(x, y, 8, '#c7f4ff', dir);
+      } else if (spark === 'wind') {
+        this._spawnScentPuff(x, y, col, 0.85);
+        this._spawnRing(x, y, { size: 14, grow: 110, color: col.accent || '#8de9ff', lineWidth: 4, life: 20, glow: true });
+        this._spawnSparks(x, y, 8, '#e4f7ff', 380, 0.8);
       } else if (spark === 'electric') {
         this._spawnBolts(x, y, 9, '#9cf3ff', 90, 18);
         this._spawnSparks(x, y, 10, '#dffcff', 480, 0.8);
@@ -1760,7 +2065,15 @@
         }
 
         if (f.state === 'guardSkill' && f.gasGuard > 0 && (this._frame + i * 2) % 3 === 0) {
-          this._spawnScentPuff(f.x + f.facing * 18, f.y - 102, col, 0.32);
+          if (f.iceShell > 0) {
+            this._spawnShards(f.x + f.facing * 18, f.y - 102, 2, col.ice || '#9df0ff', f.facing);
+            this._spawnSparks(f.x + f.facing * 18, f.y - 102, 3, col.iceLight || '#e8fbff', 200, 0.6);
+          } else {
+            this._spawnScentPuff(f.x + f.facing * 18, f.y - 102, col, 0.32);
+          }
+        }
+        if (f.frozen > 0 && this._frame % 8 === 0) {
+          this._spawnShards(f.x, f.y - 96, 2, col.ice || '#9df0ff', 0);
         }
 
         if (f.state === 'attack' && f.move) {
@@ -1817,6 +2130,27 @@
               this._spawnScentPuff(f.x + f.facing * 30, f.y - 104, col, 0.22);
               this._spawnNotes(f.x + f.facing * 26, f.y - 150, 1, palette, f.facing, 90);
             }
+          }
+
+          if (f.char.id === 'lixian') {
+            const liPal = [col.ice || '#9df0ff', col.fire || '#ff7a3c', col.accent || '#8de9ff', col.fireLight || '#ffe082'];
+            if ((m.anim === 'l_far' || m.anim === 'l_downfar') && sf >= 1 && sf < m.startup && sf % 2 === 0) {
+              this._spawnShards(f.x + f.facing * 34, f.y - 126, 2, col.ice || '#9df0ff', f.facing);
+              if (m.anim === 'l_downfar') this._spawnBolts(f.x + f.facing * 30, f.y - 86, 2, col.thunder || '#b9a3ff', 24, 10);
+            }
+            if (/^l_near/.test(m.anim) && sf >= m.startup && sf < m.startup + m.active && sf % 2 === 0) {
+              this._spawnSparks(f.x + f.facing * 70, f.y - 118, 5, liPal[sf % 2], 300, 0.85);
+              if (m.anim === 'l_near6' && !f.impactSpawned) {
+                f.impactSpawned = true;
+                this.shake = Math.max(this.shake, 14);
+                this._spawnRing(f.x + f.facing * 60, f.y - 96, { size: 28, grow: 240, color: col.fire || '#ff7a3c', lineWidth: 10, life: 30, glow: true });
+                this._spawnEmbers(f.x + f.facing * 60, f.y - 96, 24, col.fire || '#ff7a3c', f.facing);
+                SBKD.Audio.sfx('fire');
+              }
+            }
+          }
+
+          if (f.char.id === 'winfei') {
             if (m.anim === 'near1' && sf >= m.startup && !f.impactSpawned) {
               f.impactSpawned = true;
               const gx = f.x + f.facing * 74;
@@ -1848,7 +2182,13 @@
       const id = f.char.id;
       const bx = f.x + rand(-38, 38) * f.char.width;
       const by = f.y - rand(30, 155);
-      if (id === 'lin') {
+      if (id === 'lixian') {
+        this._addParticle({
+          type: 'shard', x: bx, y: by, vx: rand(-80, 80), vy: -rand(90, 260), grav: 420,
+          life: 16 + Math.floor(Math.random() * 10), size: rand(3, 6.5),
+          color: Math.random() < 0.5 ? col.ice : col.fire, rot: rand(0, TAU), rotV: rand(-6, 6)
+        });
+      } else if (id === 'lin') {
         for (let i = 0; i < 2; i++) {
           this._addParticle({
             type: 'ember', x: bx, y: by, vx: rand(-60, 60), vy: -rand(80, 240), drag: 0.96,
@@ -2153,7 +2493,8 @@
       }
       SBKD.Art.drawStage(ctx, this.animTime);
       const isUlt = this.phase === 'ult' && !!this.ult;
-      if (isUlt) this._drawUltBackdrop(ctx);
+      if (isUlt && this.ult && this.ult.liUlt) this._drawLiUltBackdrop(ctx);
+      else if (isUlt) this._drawUltBackdrop(ctx);
 
       // afterimages
       for (let i = 0; i < this.fighters.length; i++) {
@@ -2186,7 +2527,8 @@
         SBKD.Art.drawParticle(ctx, this.particles[i]);
       }
 
-      if (isUlt) this._drawUltForeground(ctx);
+      if (isUlt && this.ult && this.ult.liUlt) this._drawLiUltForeground(ctx);
+      else if (isUlt) this._drawUltForeground(ctx);
 
       // markers above the fighters
       if (!isUlt) this._drawMarkers(ctx);
@@ -2200,6 +2542,67 @@
         ctx.restore();
       }
 
+      ctx.restore();
+    }
+
+    _drawLiUltBackdrop(ctx) {
+      const u = this.ult;
+      if (!u) return;
+      const f = this.fighters[u.attackerId];
+      const fire = this._liUltMove(u.stage).ultKind === 'fire';
+      const c = f.char.colors;
+      const W = SBKD.WIDTH;
+      const H = SBKD.HEIGHT;
+      const t = this.animTime;
+      ctx.save();
+      ctx.fillStyle = fire ? 'rgba(38, 10, 8, 0.5)' : 'rgba(6, 18, 38, 0.52)';
+      ctx.fillRect(0, 0, W, H);
+      const g = ctx.createRadialGradient(f.x, f.y - 120, 20, f.x, f.y - 120, 480);
+      g.addColorStop(0, fire ? 'rgba(255, 140, 60, 0.28)' : 'rgba(140, 230, 255, 0.26)');
+      g.addColorStop(0.55, fire ? 'rgba(255, 90, 40, 0.11)' : 'rgba(90, 170, 255, 0.11)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+
+      // full-screen wind / water wave ribbons
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
+      for (let s = 0; s < 6; s++) {
+        ctx.strokeStyle = fire
+          ? (s % 2 ? 'rgba(255, 132, 62, 0.26)' : 'rgba(255, 224, 130, 0.18)')
+          : (s % 2 ? 'rgba(130, 235, 255, 0.28)' : 'rgba(170, 150, 255, 0.18)');
+        ctx.lineWidth = 5 - s * 0.45;
+        ctx.beginPath();
+        for (let x = -20; x <= W + 20; x += 22) {
+          const y = 190 + s * 62 + Math.sin(x * 0.0085 - t * 3.2 + s * 0.9) * 44 + Math.sin(x * 0.025 + t * 1.6) * 12;
+          if (x === -20) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.restore();
+    }
+
+    _drawLiUltForeground(ctx) {
+      const u = this.ult;
+      if (!u) return;
+      const fire = this._liUltMove(u.stage).ultKind === 'fire';
+      const c = this.fighters[u.attackerId].char.colors;
+      const t = this.animTime;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const label = fire ? '火 加 风' : '水 加 雷';
+      ctx.font = 'italic 900 54px "Arial Black", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const pulse = 0.72 + 0.28 * Math.abs(Math.sin(t * 3.4));
+      ctx.globalAlpha = 0.32 * pulse;
+      ctx.lineWidth = 8;
+      ctx.strokeStyle = fire ? c.fire : c.ice;
+      ctx.strokeText(label, SBKD.WIDTH / 2, 116);
+      ctx.fillStyle = fire ? c.fireLight : '#e8fbff';
+      ctx.fillText(label, SBKD.WIDTH / 2, 116);
       ctx.restore();
     }
 

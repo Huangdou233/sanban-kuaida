@@ -50,11 +50,11 @@
   function idlePose(f, t) {
     const c = f.char;
     const id = c.id;
-    const speed = id === 'xia' ? 1.35 : id === 'shi' ? 0.78 : id === 'winfei' ? 1.12 : 1;
+    const speed = id === 'xia' ? 1.35 : id === 'shi' ? 0.78 : id === 'winfei' ? 1.12 : id === 'lixian' ? 1.05 : 1;
     const bob = Math.sin(t * 3.1 * speed + (id === 'xia' ? 0.7 : id === 'shi' ? 1.6 : 0)) * (id === 'xia' ? 2.2 : 1.8);
     const wide = id === 'shi' ? 1.14 : id === 'xia' ? 0.94 : id === 'su' ? 0.96 : 1;
     const low = id === 'su' ? -4 : 0;
-    const happy = id === 'winfei';
+    const happy = id === 'winfei' || id === 'lixian';
     return {
       bob: bob,
       hipX: 0,
@@ -204,6 +204,52 @@
     const m = f.move || c.moves.light;
     const frame = f.stateFrame || 0;
     const idle = idlePose(f, t);
+
+    if (id === 'lixian' && /^l_near/.test(m.anim)) {
+      const kind = m.anim.slice(-1);
+      const ice = kind === '1' || kind === '3';
+      const burst = kind === '6';
+      const coil = makePose(idle, {
+        bob: -4, hipX: -3, headX: -2, headY: -2,
+        armFE: [26 * w, -138], armFH: [10 * w, -166],
+        armBE: [-28 * w, -134], armBH: [-12 * w, -162],
+        legFK: [16 * w, -36], legFF: [24 * w, 0],
+        legBK: [-18 * w, -36], legBF: [-30 * w, 0],
+        eye: 'focus', mouth: 'flat'
+      });
+      const strike = makePose(idle, {
+        bob: burst ? -8 : 8, hipX: burst ? 2 : 9, headX: burst ? 0 : 5, headY: burst ? -3 : 2,
+        armFE: [burst ? 30 * w : 54 * w, burst ? -168 : -118],
+        armFH: [burst ? 18 * w : 96 * w, burst ? -194 : -126],
+        armBE: [burst ? -30 * w : -16 * w, burst ? -166 : -112],
+        armBH: [burst ? -18 * w : 16 * w, burst ? -192 : -128],
+        legFK: [22 * w, -34], legFF: [42 * w, 0],
+        legBK: [-20 * w, -34], legBF: [-36 * w, 0],
+        eye: 'angry', mouth: 'shout'
+      });
+      return phasePose(idle, coil, strike, frame, m.startup, m.active, m.recovery);
+    }
+
+    if (id === 'lixian' && (m.anim === 'l_far' || m.anim === 'l_downfar')) {
+      const low = m.anim === 'l_downfar';
+      const coil = makePose(idle, {
+        bob: low ? 8 : 1, hipX: -4, headX: -2, headY: low ? 2 : 0,
+        armFE: [20 * w, low ? -88 : -122], armFH: [4 * w, low ? -72 : -144],
+        armBE: [-28 * w, -108], armBH: [-12 * w, -130],
+        legFK: [16 * w, -35], legFF: [26 * w, 0],
+        legBK: [-18 * w, -34], legBF: [-30 * w, 0],
+        eye: 'focus', mouth: 'flat'
+      });
+      const strike = makePose(idle, {
+        bob: low ? 12 : 0, hipX: 8, headX: 4, headY: low ? 3 : 0,
+        armFE: [58 * w, low ? -78 : -122], armFH: [90 * w, low ? -62 : -124],
+        armBE: [-24 * w, -108], armBH: [-10 * w, -128],
+        legFK: [18 * w, -35], legFF: [36 * w, 0],
+        legBK: [-18 * w, -34], legBF: [-34 * w, 0],
+        eye: 'angry', mouth: 'shout'
+      });
+      return phasePose(idle, coil, strike, frame, m.startup, m.active, m.recovery);
+    }
 
     if (id === 'winfei' && m.anim === 'near1') {
       const coil = makePose(idle, {
@@ -646,7 +692,7 @@
     ctx.lineWidth = OUTLINE;
     ctx.stroke();
 
-    if (c.id !== 'winfei') {
+    if (c.id !== 'winfei' && c.id !== 'lixian') {
       // jacket opening
       ctx.strokeStyle = col.jacketDark;
       ctx.lineWidth = 3.2;
@@ -793,6 +839,50 @@
       ctx.fillStyle = col.accent;
       circle(ctx, -6 + tx, top + 43, 2.6, col.accent, outline, 1.5);
       circle(ctx, 10 + tx, top + 41, 2.6, col.accent, outline, 1.5);
+    } else if (c.id === 'lixian') {
+      // open dual-element coat: ice-blue left lapel, fire-orange right lapel
+      ctx.strokeStyle = col.ice || '#9df0ff';
+      ctx.lineWidth = 3.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-8 * w + tx, top + 2);
+      ctx.lineTo(-14 * w + tx, top + 33);
+      ctx.lineTo(-10 * w + pose.hipX, waist - 2);
+      ctx.stroke();
+      ctx.strokeStyle = col.fire || '#ff7a3c';
+      ctx.beginPath();
+      ctx.moveTo(8 * w + tx, top + 2);
+      ctx.lineTo(14 * w + tx, top + 33);
+      ctx.lineTo(10 * w + pose.hipX, waist - 2);
+      ctx.stroke();
+      // dark inner shirt
+      ctx.fillStyle = '#0d1222';
+      ctx.beginPath();
+      ctx.moveTo(-7 * w + tx, top + 1);
+      ctx.lineTo(8 * w + tx, top + 1);
+      ctx.lineTo(2 + pose.hipX, waist - 2);
+      ctx.closePath();
+      ctx.fill();
+      // elemental chest emblem
+      ctx.save();
+      ctx.translate(tx + 2, top + 30);
+      circle(ctx, -5, 0, 5.2, hexA(col.ice || '#9df0ff', 0.92), outline, 2);
+      circle(ctx, 6, 0, 5.2, hexA(col.fire || '#ff7a3c', 0.92), outline, 2);
+      ctx.restore();
+      // belt
+      ctx.strokeStyle = col.jacketDark;
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(-20 * w + pose.hipX, waist - 4);
+      ctx.quadraticCurveTo(pose.hipX, waist, 21 * w + pose.hipX, waist - 4);
+      ctx.stroke();
+      ctx.fillStyle = col.ice || '#9df0ff';
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.rect(-5 + pose.hipX, waist - 9, 11, 8);
+      ctx.fill();
+      ctx.stroke();
     } else if (c.id === 'winfei') {
       // crewneck collar
       ctx.strokeStyle = col.jacketDark;
@@ -1083,7 +1173,7 @@
       // eyebrows
       const browY = eyeY - 12;
       ctx.strokeStyle = col.hairDark;
-      ctx.lineWidth = c.id === 'shi' ? 4 : c.id === 'winfei' ? 3.5 : 3;
+      ctx.lineWidth = c.id === 'shi' ? 4 : (c.id === 'winfei' || c.id === 'lixian') ? 3.5 : 3;
       ctx.lineCap = 'round';
       ctx.beginPath();
       if (eye === 'angry') {
@@ -1176,6 +1266,10 @@
       ctx.fill();
       ctx.stroke();
       ctx.restore();
+    } else if (c.id === 'lixian') {
+      // dual-element cheek mark (ice left / fire right)
+      circle(ctx, hx - 15, hy + 8, 2.6, hexA(col.ice || '#9df0ff', 0.9), null, 0);
+      circle(ctx, hx + 20, hy + 8, 2.6, hexA(col.fire || '#ff7a3c', 0.9), null, 0);
     } else if (c.id === 'lin') {
       // determined brow / small highlight
       ctx.strokeStyle = 'rgba(255,255,255,0.5)';
@@ -1412,6 +1506,48 @@
       ctx.lineJoin = 'round';
       ctx.stroke();
       ctx.restore();
+    } else if (id === 'lixian') {
+      // layered dark swept hair with ice-blue & fire-orange streaks
+      drawCurve(ctx, [[hx - 26, hy - 10], [hx - 38, hy + 2], [hx - 30, hy + 24]], 8, col.hair, outline);
+      drawCurve(ctx, [[hx + 25, hy - 10], [hx + 36, hy + 2], [hx + 29, hy + 20]], 7, col.hair, outline);
+      ctx.fillStyle = col.hair;
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 3.2;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(hx - 25, hy - 10);
+      ctx.lineTo(hx - 36, hy - 26);
+      ctx.lineTo(hx - 15, hy - 38);
+      ctx.lineTo(hx + 4, hy - 44);
+      ctx.lineTo(hx + 26, hy - 35);
+      ctx.lineTo(hx + 36, hy - 18);
+      ctx.lineTo(hx + 25, hy - 8);
+      ctx.lineTo(hx + 14, hy - 16);
+      ctx.lineTo(hx + 4, hy - 8);
+      ctx.lineTo(hx - 9, hy - 15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = hexA(col.ice || '#9df0ff', 0.85);
+      ctx.lineWidth = 2.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(hx - 18, hy - 30);
+      ctx.quadraticCurveTo(hx - 12, hy - 25, hx - 6, hy - 18);
+      ctx.stroke();
+      ctx.strokeStyle = hexA(col.fire || '#ff7a3c', 0.9);
+      ctx.beginPath();
+      ctx.moveTo(hx + 10, hy - 34);
+      ctx.quadraticCurveTo(hx + 18, hy - 26, hx + 20, hy - 16);
+      ctx.stroke();
+      ctx.strokeStyle = col.hairLight;
+      ctx.lineWidth = 2.2;
+      ctx.globalAlpha = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(hx - 6, hy - 38);
+      ctx.quadraticCurveTo(hx + 4, hy - 42, hx + 13, hy - 36);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
     } else if (id === 'winfei') {
       // side tufts
       ctx.fillStyle = col.hair;
@@ -1645,6 +1781,106 @@
     return 1 - smooth(r);
   }
 
+  function drawLiWeapon(ctx, f, pose, t, outline) {
+    const state = f.state;
+    const m = f.move;
+    const hand = pose.armFH;
+    const col = f.char.colors;
+    const anim = m ? m.anim : '';
+    const isIce = anim === 'l_far' || anim === 'l_downfar' || anim === 'l_near1' || anim === 'l_near3';
+    const isBurst = anim === 'l_near6';
+    const p = m ? attackSwingAmount(f.stateFrame || 0, m) : 0;
+    let x = hand[0] + 12;
+    let y = hand[1] + 6;
+    let angle = -0.18 + Math.sin(t * 3) * 0.03;
+    if (state === 'attack' && m) {
+      if (/^l_near/.test(anim)) angle = -0.5 + p * 2.1;
+      else if (anim === 'l_far' || anim === 'l_downfar') angle = anim === 'l_downfar' ? 0.75 - p * 0.5 : -0.6 + p * 0.6;
+      else angle = -0.2 + p * 1.3;
+    } else if (state === 'guard' || state === 'guardSkill') {
+      angle = -0.45; x = hand[0] + 8; y = hand[1] + 8;
+    }
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    const primary = isIce ? (col.ice || '#9df0ff') : (col.fire || '#ff7a3c');
+    const secondary = isIce ? (col.iceLight || '#e8fbff') : (col.fireLight || '#ffe082');
+
+    if (isBurst || f.frozen > 0) {
+      // dual crystal gauntlet with both elements
+      ctx.fillStyle = hexA(col.ice || '#9df0ff', 0.9);
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-4, -6); ctx.lineTo(-12, -34); ctx.lineTo(4, -18); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = hexA(col.fire || '#ff7a3c', 0.92);
+      ctx.beginPath();
+      ctx.moveTo(4, -6); ctx.lineTo(18, -32); ctx.lineTo(12, -12); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    } else {
+      // ice/fire crystal blade gauntlet
+      ctx.fillStyle = hexA(primary, 0.9);
+      ctx.strokeStyle = outline;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(-6, -4);
+      ctx.lineTo(-4, -36);
+      ctx.lineTo(6, -52);
+      ctx.lineTo(14, -30);
+      ctx.lineTo(8, -2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = secondary;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(2, -8);
+      ctx.lineTo(5, -40);
+      ctx.stroke();
+      // opposite element spark at the hilt
+      circle(ctx, -5, -2, 4.5, hexA(isIce ? (col.fire || '#ff7a3c') : (col.ice || '#9df0ff'), 0.9), outline, 1.8);
+    }
+    ctx.restore();
+    return true;
+  }
+
+  function drawLiShell(ctx, f, pose, col, t) {
+    const active = f.iceShell > 0;
+    const strength = active ? 1 : 0.4;
+    ctx.save();
+    ctx.translate(0, -96);
+    ctx.globalCompositeOperation = 'lighter';
+    const pulse = 0.94 + 0.06 * Math.sin(t * 8);
+    const ice = col.ice || '#9df0ff';
+    const g = ctx.createRadialGradient(0, 0, 8, 0, 0, 108);
+    g.addColorStop(0, hexA(ice, 0.12 * strength));
+    g.addColorStop(0.62, hexA(ice, 0.16 * strength));
+    g.addColorStop(1, hexA(ice, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 78 * pulse, 110 * pulse, 0, 0, TAU);
+    ctx.fill();
+    ctx.strokeStyle = hexA(ice, (active ? 0.8 : 0.3) * strength);
+    ctx.lineWidth = 3.4;
+    for (let i = 0; i < 6; i++) {
+      const a = t * 0.7 + i * TAU / 6;
+      const cx = Math.cos(a) * 70 * pulse;
+      const cy = Math.sin(a) * 98 * pulse;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(a + 0.35) * 18, cy + Math.sin(a + 0.35) * 18 + 14);
+      ctx.lineTo(cx + Math.cos(a - 0.35) * 12, cy + Math.sin(a - 0.35) * 12 + 24);
+      ctx.closePath();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawWinfeiWeapon(ctx, f, pose, t, outline) {
     if (f.weaponOut) return false;
     const state = f.state;
@@ -1845,6 +2081,14 @@
       const weaponDrawn = drawWinfeiWeapon(ctx, f, pose, t, outline);
       if (weaponDrawn) drawHand(ctx, pose.armFH, col, outline, 8.6);
       if (f.ultSinging || f.state === 'guardSkill' || f.gasGuard > 0) drawGasAura(ctx, f, pose, col, t);
+    }
+
+    if (c.id === 'lixian') {
+      if (!opts.noWeapon) {
+        drawLiWeapon(ctx, f, pose, t, outline);
+        drawHand(ctx, pose.armFH, col, outline, 8.6);
+      }
+      if (f.frozen > 0 || f.iceShell > 0 || f.state === 'guardSkill') drawLiShell(ctx, f, pose, col, t);
     }
 
     if (f.state === 'guard') drawShield(ctx, f, pose, col, t);

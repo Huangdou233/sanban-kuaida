@@ -9,16 +9,16 @@
   const KEYMAP = {
     KeyA: [0, 'left'], KeyD: [0, 'right'], KeyW: [0, 'jump'], KeyS: [0, 'guard'],
     KeyF: [0, 'light'], KeyG: [0, 'heavy'], KeyH: [0, 'skill'], KeyT: [0, 'dash'],
-    KeyR: [0, 'near'], KeyE: [0, 'far'], KeyQ: [0, 'guardSkill'],
+    KeyR: [0, 'near'], KeyE: [0, 'far'], KeyQ: [0, 'guardSkill'], KeyZ: [0, 'downFar'],
     ArrowLeft: [1, 'left'], ArrowRight: [1, 'right'], ArrowUp: [1, 'jump'], ArrowDown: [1, 'guard'],
     KeyJ: [1, 'light'], KeyK: [1, 'heavy'], KeyL: [1, 'skill'], KeyI: [1, 'dash'],
-    KeyU: [1, 'near'], KeyO: [1, 'far'], KeyP: [1, 'guardSkill']
+    KeyU: [1, 'near'], KeyO: [1, 'far'], KeyP: [1, 'guardSkill'], KeyM: [1, 'downFar']
   };
 
   function freshQueues() {
     return {
       jump: false, light: false, heavy: false, skill: false, dash: false,
-      near: false, far: false, guardSkill: false
+      near: false, far: false, downFar: false, guardSkill: false
     };
   }
 
@@ -140,6 +140,7 @@
         dash: kq.dash || tq.dash,
         near: kq.near || tq.near,
         far: kq.far || tq.far,
+        downFar: kq.downFar || tq.downFar,
         guardSkill: kq.guardSkill || tq.guardSkill
       };
       this.kbQueue[player] = freshQueues();
@@ -592,7 +593,7 @@
           const kindEl = spBox.querySelector('span');
           const costEl = spBox.querySelector('em');
           const isUlt = !!(char.moves.skill && char.moves.skill.isUltimate);
-          if (kindEl) kindEl.textContent = isUlt ? '主' : '必杀';
+          if (kindEl) kindEl.textContent = char.id === 'lixian' ? '双' : (isUlt ? '主' : '必杀');
           if (costEl) costEl.textContent = (char.moves.skill ? char.moves.skill.cost : 40) + ' 气';
         }
         let html = '';
@@ -815,6 +816,7 @@
     helpTextFor(i) {
       const c = this.battle.fighters[i].char;
       if (i === 0) {
+        if (c.id === 'lixian') return '1P：F/G 攻击 · R 六段近战 · E 冰锥 · Z 冰棱锁链 · Q 冰壳 · H 双大招(100气) · T 冲刺';
         return c.id === 'winfei'
           ? '1P：F/G 攻击 · R 近战 · E 远程 · Q 防御技 · H 主唱(100气) · T 冲刺'
           : '1P：A/D 移动 · W 跳 · S 防御 · F 轻击 · G 重击 · H 必杀 · T 冲刺';
@@ -822,6 +824,7 @@
       if (this.mode === 'cpu') {
         return 'CPU：自动战斗 · 难度：' + SBKD.DIFFICULTIES[this.difficulty].label;
       }
+      if (c.id === 'lixian') return '2P：J/K 攻击 · U 六段近战 · O 冰锥 · M 冰棱锁链 · P 冰壳 · L 双大招(100气) · I 冲刺';
       return c.id === 'winfei'
         ? '2P：J/K 攻击 · U 近战 · O 远程 · P 防御技 · L 主唱(100气) · I 冲刺'
         : '2P：←/→ 移动 · ↑ 跳 · ↓ 防御 · J 轻击 · K 重击 · L 必杀 · I 冲刺';
@@ -834,15 +837,42 @@
       for (let p = 0; p < 2; p++) {
         const wrapper = e.touchActions[p];
         if (!wrapper) continue;
-        const isWin = !!(b.fighters[p] && b.fighters[p].char.id === 'winfei');
-        wrapper.classList.toggle('extra-active', isWin);
-        if (e.touchSets[p]) e.touchSets[p].classList.toggle('winfei-set', isWin);
+        const id = b.fighters[p] && b.fighters[p].char.id;
+        const isWin = id === 'winfei';
+        const isLi = id === 'lixian';
+        wrapper.classList.toggle('extra-active', isWin || isLi);
+        if (e.touchSets[p]) {
+          e.touchSets[p].classList.toggle('winfei-set', isWin);
+          e.touchSets[p].classList.toggle('lixian-set', isLi);
+        }
         const skillBtn = wrapper.querySelector('[data-control="skill"]');
         if (skillBtn) {
-          skillBtn.classList.toggle('act-ult', isWin);
+          skillBtn.classList.toggle('act-ult', isWin || isLi);
           const label = skillBtn.querySelector('.act-label');
-          if (label) label.textContent = isWin ? '主唱' : '必杀';
-          else skillBtn.textContent = isWin ? '主唱' : '必杀';
+          const text = isLi ? '双大招' : (isWin ? '主唱' : '必杀');
+          if (label) label.textContent = text;
+          else skillBtn.textContent = text;
+        }
+        const guardBtn = wrapper.querySelector('[data-control="guardSkill"]');
+        if (guardBtn) {
+          const label = guardBtn.querySelector('.act-label');
+          if (label) label.textContent = isLi ? '冰壳' : (isWin ? '防御' : '防御');
+        }
+        const nearBtn = wrapper.querySelector('[data-control="near"]');
+        if (nearBtn) {
+          const label = nearBtn.querySelector('.act-label');
+          if (label) label.textContent = isLi ? '连击' : '近战';
+        }
+        const farBtn = wrapper.querySelector('[data-control="far"]');
+        if (farBtn) {
+          const label = farBtn.querySelector('.act-label');
+          if (label) label.textContent = isLi ? '冰锥' : '远程';
+        }
+        const downFarBtn = wrapper.querySelector('[data-control="downFar"]');
+        if (downFarBtn) {
+          downFarBtn.style.display = isLi ? '' : 'none';
+          const label = downFarBtn.querySelector('.act-label');
+          if (label) label.textContent = '冰链';
         }
       }
     }
@@ -852,7 +882,7 @@
       for (let i = 0; i < e.touchButtons.length; i++) {
         const btn = e.touchButtons[i];
         const ctrl = btn.dataset.control;
-        if (ctrl !== 'near' && ctrl !== 'far' && ctrl !== 'guardSkill') continue;
+        if (ctrl !== 'near' && ctrl !== 'far' && ctrl !== 'downFar' && ctrl !== 'guardSkill') continue;
         const pl = parseInt(btn.dataset.player, 10) || 0;
         if (this.mode === 'cpu' && pl === 1) {
           btn.classList.remove('cooling');
@@ -881,6 +911,8 @@
       } else if (type === 'fightStart') {
         this.showBanner('FIGHT!', 'ROUND ' + payload.round, 'fight', 820);
         SBKD.Audio.sfx('fight');
+      } else if (type === 'liUltStage') {
+        this.startLiUltStage(payload);
       } else if (type === 'ultStart') {
         this.startUltSong(payload);
       } else if (type === 'ultEnd') {
@@ -950,8 +982,27 @@
       SBKD.Audio.sfx('win');
     }
 
+    startLiUltStage(payload) {
+      this.liUltActive = true;
+      this.showBanner(payload.banner || payload.title, '李现 · 冰火双属性', 'ult', 1500);
+      SBKD.Audio.sfx(payload.stage === 0 ? 'fire' : 'lightning');
+      if (this.songAudio) {
+        const src = payload.audio;
+        this.songAudio.pause();
+        if (src) {
+          this.songAudio.src = src;
+          this.songAudio.currentTime = 0;
+          this.songAudio.load();
+          this.songAudio.volume = this.muted ? 0 : (payload.audioVolume || 0.86);
+          const p = this.songAudio.play();
+          if (p && p.catch) p.catch(function () {});
+        }
+      }
+    }
+
     startUltSong(payload) {
       this.ultActive = true;
+      this.liUltActive = false;
       this.songPausedByGame = false;
       this.ultVolume = Math.min(1, payload.audioVolume || 0.82);
       if (this.el.app) this.el.app.classList.add('ult-active');
@@ -974,8 +1025,13 @@
       }
 
       if (this.songAudio) {
+        const wfAudio = SBKD.CHARACTERS.winfei.moves.skill.audio;
         try {
           this.songAudio.pause();
+          if (this.songAudio.getAttribute('src') !== wfAudio) {
+            this.songAudio.src = wfAudio;
+            this.songAudio.load();
+          }
           this.songAudio.currentTime = 0;
           this.songAudio.volume = this.muted ? 0 : this.ultVolume;
           const p = this.songAudio.play();
@@ -989,6 +1045,7 @@
 
     stopUltSong() {
       this.ultActive = false;
+      this.liUltActive = false;
       this.songPausedByGame = false;
       if (this.songAudio) {
         try {
@@ -1012,7 +1069,7 @@
       const a = this.songAudio;
       if (!a || a.paused || a.readyState < 2) return;
       const t = a.currentTime;
-      if (t > b.ult.time && t < b.ult.duration) b.ult.time = t;
+      if (!b.ult.liUlt && t > b.ult.time && t < b.ult.duration) b.ult.time = t;
     }
 
     updateUltLyrics(b) {
@@ -1124,7 +1181,7 @@
       }
 
       if (b.phase === 'ult') this.updateUltLyrics(b);
-      if (b.fighters[0].char.id === 'winfei' || b.fighters[1].char.id === 'winfei') this.updateTouchCooldowns(b);
+      if (b.fighters.some((f) => f.char.id === 'winfei' || f.char.id === 'lixian')) this.updateTouchCooldowns(b);
 
       const timeText = String(Math.max(0, Math.ceil(b.timeLeft - 0.001)));
       if (timeText !== this.hudTimerText) {
@@ -1219,7 +1276,7 @@
       SBKD.Audio.setMuted(this.muted);
       if (this.songAudio) {
         try {
-          this.songAudio.volume = this.muted ? 0 : this.ultVolume;
+          this.songAudio.volume = this.muted ? 0 : (this.liUltActive ? 0.86 : this.ultVolume);
         } catch (err) { /* ignore */ }
       }
       this.applySoundUI();

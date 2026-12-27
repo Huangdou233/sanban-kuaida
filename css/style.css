@@ -668,6 +668,21 @@ kbd {
   animation-delay: -3s;
 }
 
+.cast-lixian {
+  --rot: 2deg;
+  left: 342px;
+  bottom: 92px;
+  z-index: 4;
+  width: 154px;
+  animation-delay: -2.6s;
+}
+
+.cast-lixian span {
+  color: #e2fbff;
+  border-color: rgba(141, 233, 255, 0.55);
+  background: rgba(12, 30, 56, 0.88);
+}
+
 @keyframes castFloat {
   0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
   50% { transform: translateY(-10px) rotate(var(--rot, 0deg)); }
@@ -2320,7 +2335,15 @@ kbd {
   grid-template-columns: repeat(4, var(--action-size));
 }
 
+.touch-actions.lixian-set {
+  grid-template-columns: repeat(4, var(--action-size));
+}
+
 .touch-actions.extra-active .fx-btn {
+  display: flex;
+}
+
+.touch-actions.lixian-set .act-downfar.fx-btn {
   display: flex;
 }
 
@@ -2389,6 +2412,33 @@ kbd {
   border-color: rgba(141, 245, 221, 0.84);
   background: radial-gradient(circle at 35% 28%, rgba(223, 255, 246, 0.4) 0%, rgba(94, 220, 194, 0.28) 52%, rgba(17, 48, 57, 0.84) 100%);
   color: #eafff9;
+}
+
+.act-downfar {
+  border-color: rgba(185, 163, 255, 0.86);
+  background: radial-gradient(circle at 35% 28%, rgba(232, 251, 255, 0.42) 0%, rgba(108, 180, 255, 0.3) 52%, rgba(28, 26, 72, 0.86) 100%);
+  color: #eef7ff;
+}
+
+.touch-actions.lixian-set .act-near {
+  border-color: rgba(255, 138, 76, 0.86);
+  background: radial-gradient(circle at 35% 28%, rgba(255, 224, 160, 0.4) 0%, rgba(255, 122, 60, 0.3) 52%, rgba(58, 24, 26, 0.84) 100%);
+}
+
+.touch-actions.lixian-set .act-far {
+  border-color: rgba(141, 240, 255, 0.88);
+  background: radial-gradient(circle at 35% 28%, rgba(232, 251, 255, 0.45) 0%, rgba(79, 196, 255, 0.32) 52%, rgba(16, 42, 68, 0.86) 100%);
+}
+
+.touch-actions.lixian-set .act-guardfx {
+  border-color: rgba(157, 240, 255, 0.9);
+  background: radial-gradient(circle at 35% 28%, rgba(232, 251, 255, 0.45) 0%, rgba(63, 158, 216, 0.3) 52%, rgba(14, 38, 60, 0.86) 100%);
+}
+
+.touch-actions.lixian-set .act-skill.act-ult {
+  border-color: rgba(255, 160, 90, 0.95);
+  background: linear-gradient(135deg, rgba(255, 122, 60, 0.42), rgba(141, 233, 255, 0.4)), rgba(22, 24, 62, 0.88);
+  box-shadow: 0 4px 0 rgba(5, 3, 20, 0.55), 0 0 22px rgba(141, 233, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .act-guardfx {
